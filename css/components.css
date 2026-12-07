@@ -534,6 +534,135 @@
   color: var(--ink-soft);
 }
 
+/* ---------- 代价抉择 ---------- */
+.stake-screen {
+  margin-top: 1.8rem;
+}
+
+.stake-card {
+  padding: 1.4rem 1.5rem;
+  border: 1px solid rgba(156, 58, 38, 0.4);
+  border-top: 3px double rgba(156, 58, 38, 0.55);
+  background:
+    radial-gradient(ellipse at 0% 0%, rgba(156, 58, 38, 0.08), transparent 55%),
+    rgba(255, 252, 244, 0.4);
+}
+
+.stake-card__kicker {
+  font-size: 0.68rem;
+  letter-spacing: 0.28em;
+  color: var(--vermilion);
+}
+
+.stake-card__title {
+  margin: 0.5rem 0 0.8rem;
+  font-family: var(--kai);
+  font-size: 1.35rem;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+}
+
+.stake-card__prompt {
+  font-size: 0.96rem;
+  line-height: 2;
+  color: var(--ink-soft);
+}
+
+.stake-options {
+  display: grid;
+  gap: 0.7rem;
+  margin: 1.2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stake-option {
+  display: grid;
+  grid-template-columns: 1.6rem minmax(0, 1fr);
+  gap: 0.85rem;
+  width: 100%;
+  padding: 0.9rem 1rem;
+  text-align: left;
+  background: transparent;
+  border: 1px solid rgba(91, 78, 61, 0.35);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: background 180ms var(--ease-out), border-color 180ms var(--ease-out),
+              transform 180ms var(--ease-out);
+}
+
+.stake-option:hover,
+.stake-option:focus-visible {
+  background: rgba(255, 252, 244, 0.6);
+  border-color: var(--vermilion);
+  transform: translateX(3px);
+}
+
+.stake-option__index {
+  font-family: var(--latin);
+  font-size: 0.8rem;
+  color: var(--vermilion);
+  padding-top: 0.25rem;
+}
+
+.stake-option__label {
+  display: block;
+  font-family: var(--kai);
+  font-size: 1rem;
+  line-height: 1.8;
+  color: var(--ink);
+}
+
+.stake-option__cost {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  color: var(--ink-faint);
+}
+
+.stake-card__note {
+  margin-top: 1.1rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  color: var(--ink-faint);
+}
+
+.stake-reply {
+  margin-top: 2rem;
+  padding: 1.4rem 1.5rem;
+  border: 1px solid rgba(91, 78, 61, 0.35);
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(169, 138, 79, 0.12), transparent 50%),
+    rgba(255, 252, 244, 0.35);
+  animation: screen-in var(--dur-screen) var(--ease-out) both;
+}
+
+.stake-reply__kicker {
+  font-size: 0.7rem;
+  letter-spacing: 0.22em;
+  color: var(--vermilion);
+}
+
+.stake-reply__text {
+  margin-top: 0.8rem;
+  font-size: 0.96rem;
+  line-height: 2.05;
+  color: var(--ink-soft);
+}
+
+.stake-reply__cost {
+  margin-top: 0.9rem;
+  font-family: var(--kai);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+}
+
+.stake-reply__actions {
+  margin-top: 1.4rem;
+}
+
 /* ---------- 引文卡 ---------- */
 .quote-card {
   margin: 1.4rem 0 0;

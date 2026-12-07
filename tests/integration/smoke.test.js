@@ -8,6 +8,7 @@
   const SY = window.SY;
   const MAX_STEPS_PER_GATE = 120;
   const SAVE_SLOT = "shuye-progress-v1";
+  let stakeCount = 0;
 
   function readSaveSlot() {
     try {
@@ -61,6 +62,16 @@
     requireNode(".topics__proceed", "时辰屏应有入席辩经的按钮").click();
   }
 
+  function chooseStake() {
+    const options = document.querySelectorAll(".stake-option");
+    SY.tests.equal(options.length, 2, "代价屏应给出两个选项");
+    Array.prototype.forEach.call(options, function (node) {
+      SY.tests.assert(node.querySelector(".stake-option__cost"), "每个代价选项都应显示代价");
+    });
+    stakeCount += 1;
+    options[0].click();
+  }
+
   function clickThroughGate() {
     let steps = 0;
     while (!query(".verdict")) {
@@ -68,6 +79,14 @@
       SY.tests.assert(steps <= MAX_STEPS_PER_GATE, "门内流程不应陷入死循环");
       if (query(".topics-screen")) {
         advanceTopics();
+        continue;
+      }
+      if (query(".stake-screen")) {
+        chooseStake();
+        continue;
+      }
+      if (query(".stake-reply")) {
+        requireNode(".stake__proceed", "代价回应后应有继续按钮").click();
         continue;
       }
       const choice = query(".choice");
@@ -129,6 +148,7 @@
       enterAndFinishGate();
 
       assertEveryGateDone();
+      SY.tests.assert(stakeCount >= 2, "两道样板门的代价抉择都应出现");
 
       clickButtonByText("合卷 · 查看结局");
       SY.tests.assert(query(".radar__shape"), "结局屏应渲染思想谱系雷达图");
@@ -140,5 +160,33 @@
 
     SY.tests.equal(readSaveSlot(), savedSlot, "冒烟测试结束后不应改动真实存档槽");
     SY.tests.equal(errors.length, 0, "过程中不应触发未捕获错误：" + errors.join("；"));
+  });
+
+  SY.tests.suite("v2 代价：停在第二轮后重进门内，先补抉择", function () {
+    const previousState = SY.state.current();
+    const previousStorage = SY.storage;
+    const memory = {};
+    SY.storage = {
+      read: function (key) {
+        return Object.prototype.hasOwnProperty.call(memory, key) ? memory[key] : null;
+      },
+      write: function (key, value) {
+        memory[key] = value;
+      },
+    };
+    try {
+      const state = SY.state.create();
+      SY.state.replace(state);
+      SY.state.gateRecord("iliad", state).round = 2;
+
+      SY.router.go("gate", { gateId: "iliad" });
+      requireNode(".gate-intro .btn", "门内引言应有继续辩经的按钮").click();
+      requireNode(".stake-screen", "第二轮之后应回到代价屏，而不是直接进入第三轮");
+      SY.tests.equal(document.querySelectorAll(".stake-option").length, 2,
+        "代价屏给出两个选项");
+    } finally {
+      SY.state.replace(previousState);
+      SY.storage = previousStorage;
+    }
   });
 })();

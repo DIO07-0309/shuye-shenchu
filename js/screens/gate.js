@@ -177,10 +177,93 @@
     dom.show(wrap);
   }
 
+  /* ---------- 门内：代价 ---------- */
+
+  /* 代价抉择插在第二轮之后、第三轮之前；中途刷新也回到这里。 */
+  const STAKE_AFTER_ROUND = 2;
+
+  function stakeDue(gate, record) {
+    return record.round >= STAKE_AFTER_ROUND &&
+      record.round < gate.rounds.length &&
+      Boolean(SY.stakes.pending(SY.state.current(), gate));
+  }
+
+  function renderStake(gate) {
+    const stake = SY.stakes.pending(SY.state.current(), gate);
+    if (!stake) {
+      renderRound(gate);
+      return;
+    }
+    const wrap = dom.el("div", "gate-screen");
+    wrap.appendChild(renderPlate(gate));
+
+    const panel = dom.el("div", "stake-screen");
+    const card = dom.el("div", "stake-card");
+    card.appendChild(dom.el("p", "stake-card__kicker", "抉择 · 不可撤回"));
+    card.appendChild(dom.el("h3", "stake-card__title", stake.title));
+    card.appendChild(dom.paragraphs([stake.prompt], "stake-card__prompt"));
+    card.appendChild(renderStakeOptions(gate, stake));
+    card.appendChild(dom.el("p", "stake-card__note", "选定之后，此门不会再有第二次机会。"));
+    panel.appendChild(card);
+
+    wrap.appendChild(panel);
+    dom.show(wrap);
+  }
+
+  function renderStakeOptions(gate, stake) {
+    const list = dom.el("ul", "stake-options");
+    stake.options.forEach(function (option, index) {
+      const item = dom.el("li");
+      const node = dom.el("button", "stake-option");
+      node.type = "button";
+      node.appendChild(dom.el("span", "stake-option__index", toChineseIndex(index)));
+      const text = dom.el("span", "stake-option__text");
+      text.appendChild(dom.el("span", "stake-option__label", option.label));
+      text.appendChild(dom.el("span", "stake-option__cost", "代价 · " + option.cost));
+      node.appendChild(text);
+      node.addEventListener("click", function () {
+        SY.fx.brush();
+        renderStakeReply(gate, SY.stakes.resolve(SY.state.current(), gate, option.id));
+      });
+      item.appendChild(node);
+      list.appendChild(item);
+    });
+    return list;
+  }
+
+  function renderStakeReply(gate, option) {
+    if (!option) {
+      renderRound(gate);
+      return;
+    }
+    const wrap = dom.el("div", "gate-screen");
+    wrap.appendChild(renderPlate(gate));
+
+    const card = dom.el("div", "stake-reply");
+    card.appendChild(dom.el("p", "stake-reply__kicker", "你的抉择 · " + option.label));
+    card.appendChild(dom.paragraphs(option.reply || [], "stake-reply__text"));
+    card.appendChild(dom.el("p", "stake-reply__cost", "已付出：" + option.cost));
+
+    const actions = dom.el("div", "stake-reply__actions");
+    actions.appendChild(dom.button("继续问难", "btn stake__proceed", function () {
+      renderRound(gate);
+    }));
+    card.appendChild(actions);
+
+    wrap.appendChild(card);
+    dom.show(wrap);
+  }
+
   /* ---------- 门内：辩经 ---------- */
 
   function renderRound(gate) {
     const record = SY.gates.record(SY.state.current(), gate.id);
+
+    if (stakeDue(gate, record)) {
+      renderStake(gate);
+      return;
+    }
+
     const round = gate.rounds[record.round];
 
     if (!round) {
