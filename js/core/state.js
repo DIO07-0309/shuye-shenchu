@@ -192,18 +192,17 @@
   }
 
   /* 只有已知且已解锁的思想卡能被带进下一个周目。 */
-  function carryableId(thoughtId, thoughts) {
+  function carryableCard(thoughtId, thoughts) {
     if (!thoughtId || thoughts.unlocked.indexOf(thoughtId) === -1) {
       return null;
     }
-    const known = SY.thoughts.cards().some(function (card) {
+    return SY.thoughts.cards().filter(function (card) {
       return card.id === thoughtId;
-    });
-    return known ? thoughtId : null;
+    })[0] || null;
   }
 
   /* 开始新一周目：保留结局收集与思想解锁，其余归零；
-     可携带一张已解锁的思想卡，并将其内化。 */
+     可携带一张已解锁的思想卡，并将其内化（含其旗帜）。 */
   function beginNewRun(carryThoughtId) {
     const previous = current();
     /* 玩家可能从未打开卷轴屏，先把印记换来的解锁补记上。 */
@@ -211,10 +210,11 @@
     const next = create();
     next.endingsSeen = previous.endingsSeen.slice();
     next.thoughts.unlocked = previous.thoughts.unlocked.slice();
-    const carried = carryableId(carryThoughtId, next.thoughts);
+    const carried = carryableCard(carryThoughtId, next.thoughts);
     if (carried) {
-      next.thoughts.active = [carried];
-      next.carry = carried;
+      next.thoughts.active = [carried.id];
+      next.carry = carried.id;
+      next.flags[carried.flag] = true;
     }
     state = next;
     save();

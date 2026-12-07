@@ -125,6 +125,17 @@
     });
   });
 
+  SY.tests.suite("周目继承：继承的卡立即生效", function () {
+    withState(function (state) {
+      state.marks.tragedy = 6;
+      SY.state.beginNewRun("tragedy");
+      const next = SY.state.current();
+      SY.tests.equal(next.flags["thought:tragedy"], true, "继承的卡写入旗帜");
+      SY.tests.equal(SY.requirements.met({ flags: ["thought:tragedy"] }, next), true,
+        "依赖该卡的条件立即满足");
+    });
+  });
+
   SY.tests.suite("周目继承：结局屏只在合卷后显示再读一卷", function () {
     withState(function (state) {
       SY.router.go("ending");
