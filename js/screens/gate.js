@@ -45,11 +45,25 @@
     } else {
       const record = SY.gates.record(SY.state.current(), gate.id);
       intro.appendChild(dom.button(record.round > 0 ? "继续辩经" : "入内辩经", "btn",
-        function () { renderRound(gate); }));
+        function () { enterGate(gate); }));
     }
 
     wrap.appendChild(intro);
     dom.show(wrap);
+  }
+
+  /* 第一轮之前先给玩家时辰提问；已在辩经途中则直接续上。 */
+  function enterGate(gate) {
+    const record = SY.gates.record(SY.state.current(), gate.id);
+    if (record.round > 0 || !hasTopics(gate)) {
+      renderRound(gate);
+    } else {
+      renderTopics(gate);
+    }
+  }
+
+  function hasTopics(gate) {
+    return Boolean(gate.topics && gate.topics.length);
   }
 
   function renderPlate(gate) {
@@ -71,6 +85,96 @@
     const banner = dom.el("figure", "gate-banner" + (compact ? " gate-banner--compact" : ""));
     banner.innerHTML = markup;
     return banner;
+  }
+
+  /* ---------- 门内：时辰 ---------- */
+
+  function renderTopics(gate) {
+    const state = SY.state.current();
+    const wrap = dom.el("div", "gate-screen");
+    wrap.appendChild(renderPlate(gate));
+    wrap.appendChild(renderScene(gate, true));
+
+    const panel = dom.el("div", "topics-screen");
+    panel.appendChild(renderTopicsHead(state, gate));
+    panel.appendChild(renderTopicsBody(state, gate));
+    panel.appendChild(renderTopicsActions(gate));
+
+    wrap.appendChild(panel);
+    dom.show(wrap);
+  }
+
+  function renderTopicsBody(state, gate) {
+    if (SY.topics.remaining(state, gate) <= 0) {
+      return dom.el("p", "topics__note", "时辰已尽。整理衣冠，入席辩经。");
+    }
+    if (!SY.topics.available(state, gate).length) {
+      return dom.el("p", "topics__note", "想问的都问过了。整理衣冠，入席辩经。");
+    }
+    return renderTopicList(state, gate);
+  }
+
+  function renderTopicsHead(state, gate) {
+    const head = dom.el("div", "topics__head");
+    head.appendChild(dom.el("p", "topics__kicker", "入席之前 · 时辰"));
+    head.appendChild(dom.el("p", "topics__hint",
+      "你还有 " + SY.topics.remaining(state, gate) +
+      " 个时辰，可以问任何关心的事。不问也无妨，辩经自会开始。"));
+    return head;
+  }
+
+  function renderTopicList(state, gate) {
+    const list = dom.el("ul", "topics");
+    SY.topics.available(state, gate).forEach(function (topic, index) {
+      const item = dom.el("li");
+      const node = dom.el("button", "topic");
+      node.type = "button";
+      node.appendChild(dom.el("span", "topic__index", toChineseIndex(index)));
+      node.appendChild(dom.el("span", "topic__label", topic.label));
+      node.addEventListener("click", function () {
+        SY.fx.brush();
+        SY.topics.visit(SY.state.current(), gate, topic.id);
+        renderTopicDetail(gate, topic);
+      });
+      item.appendChild(node);
+      list.appendChild(item);
+    });
+    return list;
+  }
+
+  function renderTopicsActions(gate) {
+    const actions = dom.el("div", "topics__actions");
+    actions.appendChild(dom.button("入席辩经", "btn topics__proceed", function () {
+      renderRound(gate);
+    }));
+    return actions;
+  }
+
+  function renderTopicDetail(gate, topic) {
+    const wrap = dom.el("div", "gate-screen");
+    wrap.appendChild(renderPlate(gate));
+
+    const panel = dom.el("div", "topics-screen");
+    const card = dom.el("div", "topic-card");
+    card.appendChild(dom.el("p", "topic-card__kicker", "时辰 · 一问"));
+    card.appendChild(dom.el("h3", "topic-card__label", topic.label));
+    card.appendChild(dom.paragraphs([topic.text], "topic-card__text"));
+    if (topic.quote) {
+      card.appendChild(renderQuote(topic.quote));
+    }
+
+    const actions = dom.el("div", "topics__actions");
+    actions.appendChild(dom.button("再问别的", "btn btn--ghost", function () {
+      renderTopics(gate);
+    }));
+    actions.appendChild(dom.button("入席辩经", "btn topics__proceed", function () {
+      renderRound(gate);
+    }));
+    card.appendChild(actions);
+
+    panel.appendChild(card);
+    wrap.appendChild(panel);
+    dom.show(wrap);
   }
 
   /* ---------- 门内：辩经 ---------- */

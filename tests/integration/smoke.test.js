@@ -51,11 +51,25 @@
     requireNode(".gate-intro .btn", "门内引言应有进入辩经的按钮").click();
   }
 
+  function advanceTopics() {
+    const topic = query(".topic");
+    if (topic) {
+      topic.click();
+      requireNode(".topic-card", "点击话题后应展示话题正文");
+      return;
+    }
+    requireNode(".topics__proceed", "时辰屏应有入席辩经的按钮").click();
+  }
+
   function clickThroughGate() {
     let steps = 0;
     while (!query(".verdict")) {
       steps += 1;
       SY.tests.assert(steps <= MAX_STEPS_PER_GATE, "门内流程不应陷入死循环");
+      if (query(".topics-screen")) {
+        advanceTopics();
+        continue;
+      }
       const choice = query(".choice");
       if (choice) {
         choice.click();

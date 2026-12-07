@@ -13,7 +13,7 @@
   }
 
   function selectChoiceByNumber(event) {
-    const choices = Array.prototype.slice.call(document.querySelectorAll(".choice"));
+    const choices = Array.prototype.slice.call(document.querySelectorAll(".choice, .topic"));
     if (!choices.length || !/^[1-9]$/.test(event.key)) {
       return false;
     }
@@ -27,7 +27,7 @@
 
   function continuePrimary(event) {
     const onButton = event.target && event.target.tagName === "BUTTON";
-    const primary = document.querySelector(".verdict__actions .btn, .gate-intro .btn");
+    const primary = document.querySelector(".verdict__actions .btn, .gate-intro .btn, .topics__proceed");
     if (primary && !onButton) {
       primary.click();
       event.preventDefault();
