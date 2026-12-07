@@ -1,0 +1,238 @@
+/* ============================================================
+   书页深处 · base.css
+   设计基调：古卷 / 乌丝栏 / 朱砂印 / 希腊回纹
+   ============================================================ */
+
+/* ---------- 设计变量 ---------- */
+:root {
+  --paper: #f5eeda;
+  --paper-deep: #ede2c8;
+  --paper-edge: #d9c9a4;
+  --ink: #221b12;
+  --ink-soft: #5b4e3d;
+  --ink-faint: #8a7a61;
+  --vermilion: #9c3a26;
+  --vermilion-deep: #7c2b1b;
+  --gold: #a98a4f;
+  --jade: #40594a;
+  --night: #171310;
+
+  --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  --kai: "Kaiti SC", "STKaiti", "KaiTi", "楷体", var(--serif);
+  --latin: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+
+  --measure: 44rem;
+  --radius: 2px;
+
+  --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --dur-screen: 360ms;
+}
+
+/* ---------- 基础重置 ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: clamp(1rem, 4vw, 3.5rem) clamp(0.75rem, 3vw, 2.5rem);
+  font-family: var(--serif);
+  font-size: 1rem;
+  line-height: 1.9;
+  color: var(--ink);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(120, 90, 55, 0.30), transparent 55%),
+    radial-gradient(ellipse at 50% 120%, rgba(0, 0, 0, 0.55), transparent 60%),
+    linear-gradient(180deg, #241d15 0%, var(--night) 55%, #0e0b09 100%);
+  background-attachment: fixed;
+}
+
+h1, h2, h3, h4, p {
+  margin: 0;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+::selection {
+  background: rgba(156, 58, 38, 0.22);
+}
+
+/* ---------- 古卷外框 ---------- */
+.frame {
+  position: relative;
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: clamp(1.25rem, 3vw, 2.5rem) clamp(1.1rem, 4vw, 3rem)
+           clamp(1rem, 2.5vw, 2rem);
+  background:
+    radial-gradient(ellipse at 18% 8%, rgba(169, 138, 79, 0.10), transparent 40%),
+    radial-gradient(ellipse at 85% 92%, rgba(120, 80, 40, 0.10), transparent 45%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(110, 85, 50, 0.045) 0 1px,
+      transparent 1px 4.5rem
+    ),
+    linear-gradient(180deg, var(--paper) 0%, var(--paper-deep) 100%);
+  border: 1px solid var(--paper-edge);
+  border-radius: var(--radius);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.35) inset,
+    0 24px 60px -18px rgba(0, 0, 0, 0.75),
+    0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+/* 纸面细纹 */
+.frame::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.5;
+  background-image:
+    radial-gradient(circle at 12% 30%, rgba(120, 90, 50, 0.06) 0 2px, transparent 3px),
+    radial-gradient(circle at 78% 12%, rgba(120, 90, 50, 0.05) 0 1.5px, transparent 3px),
+    radial-gradient(circle at 62% 82%, rgba(120, 90, 50, 0.05) 0 2px, transparent 3px);
+  background-size: 180px 180px, 140px 140px, 220px 220px;
+}
+
+.frame__edge {
+  color: var(--gold);
+  opacity: 0.75;
+  line-height: 0;
+}
+
+.frame__edge--top {
+  margin-bottom: clamp(1rem, 2.5vw, 1.75rem);
+}
+
+.frame__edge--bottom {
+  margin-top: clamp(1rem, 2.5vw, 1.75rem);
+}
+
+.meander {
+  display: block;
+}
+
+/* ---------- 卷首 ---------- */
+.masthead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid rgba(91, 78, 61, 0.28);
+  margin-bottom: clamp(1.25rem, 3vw, 2.25rem);
+}
+
+.masthead__greek {
+  font-family: var(--latin);
+  font-size: 0.72rem;
+  letter-spacing: 0.42em;
+  color: var(--vermilion);
+  text-transform: uppercase;
+}
+
+.masthead__course {
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  color: var(--ink-faint);
+}
+
+/* ---------- 卷尾 ---------- */
+.colophon {
+  margin-top: clamp(1.75rem, 4vw, 3rem);
+  padding-top: 0.9rem;
+  border-top: 1px solid rgba(91, 78, 61, 0.28);
+  text-align: center;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  color: var(--ink-faint);
+}
+
+.colophon__hint {
+  margin-top: 0.35rem;
+  font-family: var(--kai);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  color: var(--ink-soft);
+  opacity: 0.8;
+}
+
+/* ---------- 通用排版 ---------- */
+.app {
+  min-height: 24rem;
+}
+
+.screen {
+  animation: screen-in var(--dur-screen) var(--ease-out) both;
+}
+
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.kicker {
+  font-size: 0.7rem;
+  letter-spacing: 0.3em;
+  color: var(--vermilion);
+  text-transform: uppercase;
+}
+
+.lede {
+  font-size: clamp(1rem, 2.2vw, 1.08rem);
+  line-height: 2.05;
+  color: var(--ink-soft);
+}
+
+.muted {
+  color: var(--ink-faint);
+}
+
+.serif-quote {
+  font-family: var(--kai);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- 焦点与可达性 ---------- */
+:focus-visible {
+  outline: 2px dashed var(--vermilion);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

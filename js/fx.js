@@ -1,0 +1,215 @@
+/* ============================================================
+   书页深处 · fx.js
+   氛围：浮尘粒子、合成音效（无外部素材）。
+   ============================================================ */
+(function () {
+  "use strict";
+
+  const SY = (window.SY = window.SY || {});
+  const REDUCE_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- 浮尘 ---------- */
+
+  let dustRaf = null;
+
+  function sizeCanvas(canvas) {
+    const rect = canvas.getBoundingClientRect();
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.max(1, Math.round(rect.width * ratio));
+    canvas.height = Math.max(1, Math.round(rect.height * ratio));
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    return { ctx: ctx, width: rect.width, height: rect.height };
+  }
+
+  function spawnMotes(width, height) {
+    const count = Math.min(46, Math.max(14, Math.round((width * height) / 26000)));
+    return Array.from({ length: count }, function () {
+      return {
+        x: Math.random() * width,
+        y: Math.random() * height,
+        radius: 0.4 + Math.random() * 1.5,
+        driftX: (Math.random() - 0.5) * 0.08,
+        driftY: -0.04 - Math.random() * 0.12,
+        alpha: 0.04 + Math.random() * 0.14,
+        phase: Math.random() * Math.PI * 2,
+      };
+    });
+  }
+
+  function drawMote(ctx, mote, time) {
+    const shimmer = 0.65 + 0.35 * Math.sin(time / 1400 + mote.phase);
+    ctx.beginPath();
+    ctx.arc(mote.x, mote.y, mote.radius, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(156, 58, 38, " + (mote.alpha * shimmer).toFixed(3) + ")";
+    ctx.fill();
+  }
+
+  function stepMotes(motes, width, height) {
+    motes.forEach(function (mote) {
+      mote.x += mote.driftX;
+      mote.y += mote.driftY;
+      if (mote.y < -4) {
+        mote.y = height + 4;
+        mote.x = Math.random() * width;
+      }
+      if (mote.x < -4) {
+        mote.x = width + 4;
+      }
+      if (mote.x > width + 4) {
+        mote.x = -4;
+      }
+    });
+  }
+
+  function startDust(canvas) {
+    if (!canvas || REDUCE_MOTION) {
+      return;
+    }
+    const surface = sizeCanvas(canvas);
+    const motes = spawnMotes(surface.width, surface.height);
+
+    const frame = function (time) {
+      surface.ctx.clearRect(0, 0, surface.width, surface.height);
+      motes.forEach(function (mote) {
+        drawMote(surface.ctx, mote, time);
+      });
+      stepMotes(motes, surface.width, surface.height);
+      dustRaf = window.requestAnimationFrame(frame);
+    };
+
+    window.addEventListener("resize", function () {
+      const next = sizeCanvas(canvas);
+      surface.ctx = next.ctx;
+      surface.width = next.width;
+      surface.height = next.height;
+    });
+
+    if (dustRaf) {
+      window.cancelAnimationFrame(dustRaf);
+    }
+    dustRaf = window.requestAnimationFrame(frame);
+  }
+
+  /* ---------- 音效 ---------- */
+
+  const audio = {
+    context: null,
+    master: null,
+    ambient: null,
+    enabled: false,
+  };
+
+  function ensureContext() {
+    if (audio.context) {
+      return audio.context;
+    }
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) {
+      return null;
+    }
+    audio.context = new Ctx();
+    audio.master = audio.context.createGain();
+    audio.master.gain.value = 0.5;
+    audio.master.connect(audio.context.destination);
+    return audio.context;
+  }
+
+  function startAmbient() {
+    const ctx = ensureContext();
+    if (!ctx || audio.ambient) {
+      return;
+    }
+    const gain = ctx.createGain();
+    gain.gain.value = 0.012;
+    const low = ctx.createOscillator();
+    low.type = "sine";
+    low.frequency.value = 98;
+    const fifth = ctx.createOscillator();
+    fifth.type = "sine";
+    fifth.frequency.value = 147;
+    low.connect(gain);
+    fifth.connect(gain);
+    gain.connect(audio.master);
+    low.start();
+    fifth.start();
+    audio.ambient = { gain: gain, nodes: [low, fifth] };
+  }
+
+  function stopAmbient() {
+    if (!audio.ambient) {
+      return;
+    }
+    audio.ambient.nodes.forEach(function (node) {
+      node.stop();
+    });
+    audio.ambient = null;
+  }
+
+  function toggle() {
+    const ctx = ensureContext();
+    if (!ctx) {
+      return false;
+    }
+    audio.enabled = !audio.enabled;
+    if (audio.enabled) {
+      ctx.resume();
+      startAmbient();
+    } else {
+      stopAmbient();
+    }
+    return audio.enabled;
+  }
+
+  function bell(frequency, duration) {
+    if (!audio.enabled) {
+      return;
+    }
+    const ctx = ensureContext();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = frequency || 660;
+    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.08, ctx.currentTime + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + (duration || 1.2));
+    osc.connect(gain);
+    gain.connect(audio.master);
+    osc.start();
+    osc.stop(ctx.currentTime + (duration || 1.2));
+  }
+
+  function brush() {
+    if (!audio.enabled) {
+      return;
+    }
+    const ctx = ensureContext();
+    const length = Math.floor(ctx.sampleRate * 0.09);
+    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let index = 0; index < length; index += 1) {
+      data[index] = (Math.random() * 2 - 1) * (1 - index / length);
+    }
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.value = 2400;
+    const gain = ctx.createGain();
+    gain.gain.value = 0.05;
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(audio.master);
+    source.start();
+  }
+
+  SY.fx = {
+    startDust: startDust,
+    toggleSound: toggle,
+    isSoundOn: function () {
+      return audio.enabled;
+    },
+    bell: bell,
+    brush: brush,
+  };
+})();

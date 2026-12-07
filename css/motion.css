@@ -1,0 +1,563 @@
+/* ============================================================
+   书页深处 · motion.css
+   场景插画、过渡与动效。所有动画在减少动态偏好下自动停用。
+   ============================================================ */
+
+/* ---------- 浮尘画布 ---------- */
+.dust {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.frame > :not(.dust) {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------- 卷首声音开关 ---------- */
+.masthead__side {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.sound-toggle {
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(91, 78, 61, 0.45);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: var(--kai);
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: color 200ms var(--ease-out), border-color 200ms var(--ease-out),
+              background 200ms var(--ease-out);
+}
+
+.sound-toggle:hover {
+  color: var(--vermilion);
+  border-color: var(--vermilion);
+}
+
+.sound-toggle[aria-pressed="true"] {
+  background: var(--vermilion);
+  border-color: var(--vermilion);
+  color: var(--paper);
+}
+
+/* ---------- 场景插画 ---------- */
+.gate-banner {
+  margin: 0 0 1.5rem;
+  border: 1px solid rgba(91, 78, 61, 0.22);
+  background: linear-gradient(180deg, rgba(255, 253, 247, 0.4), rgba(237, 226, 200, 0.15));
+  overflow: hidden;
+  animation: banner-in 900ms var(--ease-out) both;
+}
+
+.gate-banner--compact {
+  max-height: 7.5rem;
+  margin-bottom: 1.1rem;
+}
+
+.gate-banner--compact .scene {
+  transform: translateY(-12%);
+}
+
+.scene {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.scene__far {
+  fill: var(--ink);
+  opacity: 0.05;
+}
+
+.scene__mid {
+  fill: var(--ink);
+  opacity: 0.09;
+}
+
+.scene__sun {
+  transform-origin: center;
+  animation: sun-breathe 9s ease-in-out infinite alternate;
+}
+
+.scene__mist {
+  animation: mist-drift 30s ease-in-out infinite alternate;
+}
+
+.scene__mist--slow {
+  animation-duration: 42s;
+  animation-direction: alternate-reverse;
+}
+
+.scene__wave {
+  animation: wave-shift 10s ease-in-out infinite alternate;
+}
+
+.scene__wave--slow {
+  animation-duration: 16s;
+  animation-direction: alternate-reverse;
+}
+
+.scene__flame {
+  transform-origin: bottom center;
+  animation: flame-flicker 1.8s ease-in-out infinite alternate;
+}
+
+.scene__ghost {
+  animation: ghost-float 7s ease-in-out infinite alternate;
+}
+
+.scene__moon {
+  animation: moon-glow 8s ease-in-out infinite alternate;
+}
+
+.scene__lamp {
+  animation: lamp-glow 4s ease-in-out infinite alternate;
+}
+
+.scene__water {
+  animation: water-flow 5s ease-in-out infinite alternate;
+}
+
+.scene__birds {
+  animation: bird-glide 26s linear infinite;
+}
+
+.scene__tree {
+  animation: tree-sway 12s ease-in-out infinite alternate;
+  transform-origin: bottom center;
+}
+
+.scene__tree--slow {
+  animation-duration: 17s;
+  animation-direction: alternate-reverse;
+}
+
+.scene__beam {
+  animation: beam-shift 12s ease-in-out infinite alternate;
+}
+
+/* ---------- 屏幕转场 ---------- */
+.screen {
+  animation: ink-in 520ms var(--ease-out) both;
+}
+
+.bubble p,
+.gate-intro p {
+  animation: ink-in 620ms var(--ease-out) both;
+}
+
+.bubble p:nth-child(2),
+.gate-intro p:nth-child(2) {
+  animation-delay: 90ms;
+}
+
+.bubble p:nth-child(3),
+.gate-intro p:nth-child(3) {
+  animation-delay: 180ms;
+}
+
+.choice {
+  animation: choice-in 480ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+.quote-card {
+  animation: quote-unroll 700ms var(--ease-out) both;
+}
+
+/* ---------- 判词印章 ---------- */
+.verdict {
+  position: relative;
+}
+
+.verdict__kicker,
+.verdict__title {
+  padding-right: 2.8rem;
+}
+
+.verdict__stamp {
+  position: absolute;
+  top: 1.1rem;
+  right: 1.2rem;
+  display: inline-block;
+  padding: 0.4em 0.55em;
+  border: 2px solid var(--vermilion);
+  color: var(--vermilion);
+  font-family: var(--kai);
+  font-size: 0.9rem;
+  letter-spacing: 0.22em;
+  writing-mode: vertical-rl;
+  transform: rotate(-6deg);
+  opacity: 0.9;
+  mix-blend-mode: multiply;
+  animation: seal-stamp 620ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+  animation-delay: 200ms;
+}
+
+/* ---------- 门录节点 ---------- */
+.gate-node {
+  animation: node-in 520ms var(--ease-out) both;
+}
+
+.gate-node:nth-child(2) { animation-delay: 60ms; }
+.gate-node:nth-child(3) { animation-delay: 120ms; }
+.gate-node:nth-child(4) { animation-delay: 180ms; }
+.gate-node:nth-child(5) { animation-delay: 240ms; }
+.gate-node:nth-child(6) { animation-delay: 300ms; }
+.gate-node:nth-child(7) { animation-delay: 360ms; }
+
+.gate-node--done .gate-node__seal {
+  animation: seal-pulse 3.6s ease-in-out infinite;
+}
+
+/* ---------- 谱系图 ---------- */
+.radar__shape {
+  transform-origin: 160px 146px;
+  animation: radar-grow 900ms var(--ease-out) both;
+}
+
+/* ---------- 结局收集与成就 ---------- */
+.ending-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+}
+
+.ending-card {
+  padding: 0.7rem 0.8rem;
+  border: 1px solid rgba(91, 78, 61, 0.3);
+  background: rgba(255, 252, 244, 0.3);
+  font-family: var(--kai);
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+.ending-card--locked {
+  color: var(--ink-faint);
+  opacity: 0.65;
+  border-style: dashed;
+}
+
+.ending-card--current {
+  border-color: var(--vermilion);
+  box-shadow: 0 0 0 1px rgba(156, 58, 38, 0.25) inset;
+}
+
+.ending-card small {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.68rem;
+  color: var(--ink-faint);
+  letter-spacing: 0.06em;
+}
+
+.achievements {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.9rem;
+  padding: 0;
+  list-style: none;
+}
+
+.achievement {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  padding: 0.5rem 0.8rem;
+  border-left: 2px solid rgba(91, 78, 61, 0.3);
+  background: rgba(255, 252, 244, 0.25);
+  font-size: 0.86rem;
+}
+
+.achievement--unlocked {
+  border-left-color: var(--vermilion);
+}
+
+.achievement__mark {
+  font-family: var(--latin);
+  color: var(--ink-faint);
+}
+
+.achievement--unlocked .achievement__mark {
+  color: var(--vermilion);
+}
+
+.achievement__desc {
+  margin-left: auto;
+  font-size: 0.72rem;
+  color: var(--ink-faint);
+}
+
+/* ---------- 门录进度 ---------- */
+.map-progress {
+  height: 3px;
+  margin: -0.9rem 0 1.4rem;
+  background: rgba(91, 78, 61, 0.15);
+  overflow: hidden;
+}
+
+.map-progress__fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold), var(--vermilion));
+  transition: width 700ms var(--ease-out);
+}
+
+/* ---------- 辩经轮次 ---------- */
+.round-meter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px dotted rgba(91, 78, 61, 0.3);
+}
+
+.round-meter__label {
+  font-size: 0.72rem;
+  letter-spacing: 0.22em;
+  color: var(--ink-faint);
+}
+
+.round-meter__dots {
+  display: inline-flex;
+  gap: 0.4rem;
+}
+
+.round-meter__dot {
+  width: 0.42rem;
+  height: 0.42rem;
+  transform: rotate(45deg);
+  border: 1px solid rgba(91, 78, 61, 0.45);
+}
+
+.round-meter__dot.is-done {
+  background: var(--vermilion);
+  border-color: var(--vermilion);
+}
+
+.round-meter__dot.is-now {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+/* ---------- 帮助浮层 ---------- */
+.help-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(23, 19, 16, 0.55);
+  backdrop-filter: blur(2px);
+  animation: fade-in 240ms var(--ease-out) both;
+}
+
+.help-panel {
+  width: min(34rem, 100%);
+  max-height: 86vh;
+  overflow: auto;
+  padding: 1.4rem 1.5rem;
+  background: var(--paper);
+  border: 1px solid var(--paper-edge);
+  box-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.8);
+  animation: ink-in 380ms var(--ease-out) both;
+}
+
+.help-panel__title {
+  font-family: var(--kai);
+  font-size: 1.3rem;
+  letter-spacing: 0.14em;
+}
+
+.help-panel p {
+  margin-top: 0.7rem;
+  font-size: 0.9rem;
+  line-height: 1.95;
+  color: var(--ink-soft);
+}
+
+.help-panel kbd {
+  display: inline-block;
+  min-width: 1.5em;
+  padding: 0 0.35em;
+  border: 1px solid rgba(91, 78, 61, 0.45);
+  border-radius: 2px;
+  font-family: var(--latin);
+  font-size: 0.78em;
+  text-align: center;
+  color: var(--ink);
+}
+
+.help-panel__actions {
+  margin-top: 1.2rem;
+}
+
+/* ---------- 关键帧 ---------- */
+@keyframes ink-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes choice-in {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes quote-unroll {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scaleY(0.96);
+    transform-origin: top center;
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+@keyframes seal-stamp {
+  0% {
+    opacity: 0;
+    transform: rotate(-14deg) scale(1.7);
+  }
+  70% {
+    opacity: 0.95;
+    transform: rotate(-5deg) scale(0.96);
+  }
+  100% {
+    opacity: 0.9;
+    transform: rotate(-6deg) scale(1);
+  }
+}
+
+@keyframes node-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes radar-grow {
+  from {
+    transform: scale(0.15);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes seal-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(156, 58, 38, 0);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(156, 58, 38, 0.12);
+  }
+}
+
+@keyframes sun-breathe {
+  from { transform: scale(1); opacity: 0.72; }
+  to { transform: scale(1.08); opacity: 0.88; }
+}
+
+@keyframes mist-drift {
+  from { transform: translateX(-18px); }
+  to { transform: translateX(18px); }
+}
+
+@keyframes wave-shift {
+  from { transform: translateX(-6px); }
+  to { transform: translateX(6px); }
+}
+
+@keyframes flame-flicker {
+  from { transform: scaleY(0.9) skewX(-2deg); opacity: 0.7; }
+  to { transform: scaleY(1.08) skewX(2deg); opacity: 0.9; }
+}
+
+@keyframes ghost-float {
+  from { transform: translate(0, 0) scaleY(1); opacity: 0.24; }
+  to { transform: translate(6px, -8px) scaleY(1.04); opacity: 0.34; }
+}
+
+@keyframes moon-glow {
+  from { opacity: 0.8; }
+  to { opacity: 1; }
+}
+
+@keyframes lamp-glow {
+  from { opacity: 0.35; }
+  to { opacity: 0.6; }
+}
+
+@keyframes water-flow {
+  from { stroke-dashoffset: 0; opacity: 0.35; }
+  to { stroke-dashoffset: -12; opacity: 0.55; }
+}
+
+@keyframes bird-glide {
+  from { transform: translateX(-30px); }
+  to { transform: translateX(40px); }
+}
+
+@keyframes tree-sway {
+  from { transform: rotate(-0.4deg); }
+  to { transform: rotate(0.4deg); }
+}
+
+@keyframes beam-shift {
+  from { opacity: 0.06; }
+  to { opacity: 0.14; }
+}
+
+@keyframes banner-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
