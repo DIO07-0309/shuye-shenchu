@@ -1,20 +1,17 @@
 /* ============================================================
    书页深处 · js/systems/gates.js
-   门：进度记录、解锁、可见选项、选择与判词。
-   门的登记在 js/data/catalog.js 的 SY.gates 数组中。
+   门系统：进度记录、解锁、可见选项、选择与判词。
+   门的登记在 js/data/catalog.js 的 SY.catalog.gates 中。
    ============================================================ */
 (function () {
   "use strict";
 
   const SY = (window.SY = window.SY || {});
-  const registry = (SY.gates = SY.gates || []);
   const requirements = SY.requirements;
-  const marks = SY.marks;
 
-  /* 进度记录统一由 state 模块创建，避免默认记录的逻辑出现两份。
-     调用方在游戏中总是传入当前状态，因此 gateRecord 无需再收一次。 */
+  /* 进度记录统一由 state 模块创建，避免默认记录的逻辑出现两份。 */
   function record(state, gateId) {
-    return SY.state.gateRecord(gateId);
+    return SY.state.gateRecord(gateId, state);
   }
 
   function completedMainCount(state) {
@@ -30,7 +27,7 @@
     if (gate.order === 1) {
       return true;
     }
-    const previous = registry.find(function (candidate) {
+    const previous = SY.catalog.gates.find(function (candidate) {
       return candidate.order === gate.order - 1;
     });
     return Boolean(previous) && record(state, previous.id).status === "done";
@@ -66,7 +63,7 @@
 
   function choose(state, gate, choice) {
     const gateRecord = record(state, gate.id);
-    marks.add(state, choice.marks);
+    SY.marks.add(state, choice.marks);
     if (choice.flag) {
       state.flags[choice.flag] = true;
     }
@@ -78,7 +75,7 @@
       note: choice.note || "",
     });
     gateRecord.round += 1;
-    SY.state.save();
+    SY.state.save(state);
   }
 
   function verdict(state, gate) {
@@ -95,15 +92,17 @@
     const gateRecord = record(state, gate.id);
     gateRecord.status = "done";
     gateRecord.verdict = verdict(state, gate).title;
-    SY.state.save();
+    SY.state.save(state);
   }
 
-  registry.record = record;
-  registry.unlocked = unlocked;
-  registry.visibleChoices = visibleChoices;
-  registry.visibleLines = visibleLines;
-  registry.choose = choose;
-  registry.complete = complete;
-  registry.verdict = verdict;
-  registry.completedMainCount = completedMainCount;
+  SY.gates = {
+    record: record,
+    unlocked: unlocked,
+    visibleChoices: visibleChoices,
+    visibleLines: visibleLines,
+    choose: choose,
+    complete: complete,
+    verdict: verdict,
+    completedMainCount: completedMainCount,
+  };
 })();

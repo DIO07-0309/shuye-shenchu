@@ -130,7 +130,7 @@
     SY.tests.equal(fresh.version, 2, "新状态版本为 2");
     SY.tests.equal(fresh.thoughts.unlocked.length, 0, "新状态没有思想卡");
     SY.tests.equal(fresh.companion.memory.length, 0, "新状态同伴记忆为空");
-    SY.tests.assert(SY.marks.every(function (mark) {
+    SY.tests.assert(SY.catalog.marks.every(function (mark) {
       return fresh.marks[mark.id] === 0;
     }), "六枚印记从零开始");
 

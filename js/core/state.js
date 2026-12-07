@@ -16,7 +16,7 @@
   }
 
   function markIds() {
-    return (SY.marks || []).map(function (mark) {
+    return (SY.catalog.marks || []).map(function (mark) {
       return mark.id;
     });
   }
@@ -160,11 +160,13 @@
     }
   }
 
-  function save() {
-    if (!state) {
+  /* 不带参数时保存当前状态；系统层可传入自己操作的状态。 */
+  function save(target) {
+    const stateToSave = target || state;
+    if (!stateToSave) {
       return;
     }
-    SY.storage.write(STORAGE_KEY, JSON.stringify(state));
+    SY.storage.write(STORAGE_KEY, JSON.stringify(stateToSave));
   }
 
   function reset() {
@@ -172,21 +174,21 @@
     save();
   }
 
-  function gateRecord(gateId) {
-    const gates = current().gates;
+  function gateRecord(gateId, target) {
+    const gates = (target || current()).gates;
     if (!gates[gateId]) {
       gates[gateId] = emptyGateRecord();
     }
     return gates[gateId];
   }
 
-  function recordEnding(endingId) {
-    const state = current();
+  function recordEnding(endingId, target) {
+    const state = target || current();
     if (!endingId || state.endingsSeen.indexOf(endingId) !== -1) {
       return;
     }
     state.endingsSeen.push(endingId);
-    save();
+    save(state);
   }
 
   SY.state = {

@@ -139,7 +139,7 @@
     const entries = SY.marks.entries(state);
     const topId = entries[0].mark.id;
     const profile = PROFILES[topId] || PROFILES.reason;
-    SY.state.recordEnding(topId);
+    SY.state.recordEnding(topId, state);
     const notes = buildNotes(entries, profile);
 
     const wrap = el("div", "ending");
@@ -250,7 +250,7 @@
       { name: "雾中之门", desc: "找到第七扇门", unlocked: Boolean(state.gates.schiller && state.gates.schiller.status === "done") },
       { name: "藏卷十句", desc: "收下十句原文", unlocked: state.quotes.length >= 10 },
       { name: "藏卷十八", desc: "收下十八句原文", unlocked: state.quotes.length >= 18 },
-      { name: "六印俱全", desc: "六枚印记均不低于 3", unlocked: SY.marks.every(function (mark) {
+      { name: "六印俱全", desc: "六枚印记均不低于 3", unlocked: SY.catalog.marks.every(function (mark) {
         return (state.marks[mark.id] || 0) >= 3;
       }) },
       { name: "歧路之人", desc: "读出三种不同的结局", unlocked: state.endingsSeen.length >= 3 },
@@ -316,7 +316,7 @@
 
   function notesGates(state) {
     const lines = [];
-    SY.gates.forEach(function (gate) {
+    SY.catalog.gates.forEach(function (gate) {
       const record = state.gates[gate.id];
       if (!record || !record.choices.length) {
         return;

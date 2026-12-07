@@ -68,7 +68,7 @@
     SY.tests.equal(state.marks.unknown, undefined, "未知印记不写入状态");
 
     const entries = SY.marks.entries(state);
-    SY.tests.equal(entries.length, SY.marks.length, "每个印记都有一条记录");
+    SY.tests.equal(entries.length, SY.catalog.marks.length, "每个印记都有一条记录");
     SY.tests.equal(entries[0].mark.id, "tragedy", "按分值降序");
     SY.tests.equal(entries[0].value, 3, "记录携带分值");
     SY.tests.equal(SY.marks.dominant(state).mark.id, "tragedy", "最高印记");
@@ -153,10 +153,36 @@
     });
   });
 
+  SY.tests.suite("门：游离状态只写入自身", function () {
+    const previousStorage = SY.storage;
+    const memory = {};
+    SY.storage = {
+      read: function (key) {
+        return Object.prototype.hasOwnProperty.call(memory, key) ? memory[key] : null;
+      },
+      write: function (key, value) {
+        memory[key] = value;
+      },
+    };
+    try {
+      const currentState = SY.state.current();
+      const snapshot = JSON.stringify(currentState);
+      const detached = SY.state.create();
+      const gate = SY.gateById("iliad");
+      SY.gates.choose(detached, gate, gate.rounds[0].choices[0]);
+      SY.gates.complete(detached, gate);
+      SY.tests.equal(detached.gates.iliad.round, 1, "轮次记在传入状态上");
+      SY.tests.equal(detached.gates.iliad.status, "done", "结门记在传入状态上");
+      SY.tests.equal(JSON.stringify(currentState), snapshot, "当前状态不受影响");
+    } finally {
+      SY.storage = previousStorage;
+    }
+  });
+
   SY.tests.suite("结局：同一结局不重复计数", function () {
     withState(function (state) {
-      SY.state.recordEnding("tragedy");
-      SY.state.recordEnding("tragedy");
+      SY.state.recordEnding("tragedy", state);
+      SY.state.recordEnding("tragedy", state);
       SY.tests.equal(state.endingsSeen.length, 1, "重复结局只记一次");
     });
   });

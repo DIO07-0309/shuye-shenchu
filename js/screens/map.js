@@ -45,7 +45,7 @@
 
   function renderGateList() {
     const list = dom.el("ol", "gate-list");
-    SY.gates.forEach(function (gate) {
+    SY.catalog.gates.forEach(function (gate) {
       if (gate.hidden && !isHiddenRevealed(gate)) {
         return;
       }

@@ -82,7 +82,7 @@
   }
 
   function assertEveryGateDone() {
-    SY.gates.forEach(function (gate) {
+    SY.catalog.gates.forEach(function (gate) {
       const record = SY.state.current().gates[gate.id];
       SY.tests.assert(record, "门「" + gate.book + "」应留下进度记录");
       SY.tests.equal(record.status, "done", "门「" + gate.book + "」应已完成");
@@ -99,7 +99,7 @@
     };
 
     try {
-      SY.tests.equal(SY.gates.length, 7, "应登记七道门");
+      SY.tests.equal(SY.catalog.gates.length, 7, "应登记七道门");
 
       SY.state.reset();
       SY.router.go("title");

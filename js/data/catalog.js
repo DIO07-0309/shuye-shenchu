@@ -7,8 +7,14 @@
 
   const SY = (window.SY = window.SY || {});
 
+  /* 内容登记处：印记定义与门的登记。系统命名空间（SY.marks / SY.gates）
+     由 js/systems/ 提供，两者互不混用。 */
+  SY.catalog = {
+    gates: [],
+  };
+
   /* 六枚印记：对应作品的思想谱系坐标。 */
-  SY.marks = [
+  SY.catalog.marks = [
     {
       id: "tragedy",
       name: "悲剧·命运",
@@ -48,31 +54,29 @@
   ];
 
   SY.markById = function (id) {
-    return SY.marks.find(function (mark) {
+    return SY.catalog.marks.find(function (mark) {
       return mark.id === id;
     }) || null;
   };
 
   /* 门由各数据文件依次登记，登记时按章次排序。 */
-  SY.gates = [];
-
   SY.registerGate = function (gate) {
-    SY.gates.push(gate);
-    SY.gates.sort(function (a, b) {
+    SY.catalog.gates.push(gate);
+    SY.catalog.gates.sort(function (a, b) {
       return a.order - b.order;
     });
   };
 
   SY.gateById = function (id) {
     return (
-      SY.gates.find(function (gate) {
+      SY.catalog.gates.find(function (gate) {
         return gate.id === id;
       }) || null
     );
   };
 
   SY.mainGates = function () {
-    return SY.gates.filter(function (gate) {
+    return SY.catalog.gates.filter(function (gate) {
       return !gate.hidden;
     });
   };
