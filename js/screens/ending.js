@@ -149,6 +149,7 @@
     wrap.appendChild(renderCollection(el));
     wrap.appendChild(renderGallery(el, topId));
     wrap.appendChild(renderAchievements(el));
+    wrap.appendChild(renderEpilogues(el));
     wrap.appendChild(el("h3", "collection__title", "你的读书笔记（可导出）"));
     wrap.appendChild(el("pre", "notes-preview", notes));
     wrap.appendChild(renderActions(el, notes));
@@ -280,6 +281,24 @@
     return section;
   }
 
+  /* ---------- 余音 ---------- */
+
+  function renderEpilogues(el) {
+    const entries = SY.epilogues.for(SY.state.current());
+    const section = el("div", "collection epilogue");
+    section.appendChild(el("h3", "collection__title", "余音 · 人物之后"));
+
+    const list = el("ul", "collection__list");
+    entries.forEach(function (entry) {
+      const item = el("li", "collection__item");
+      item.appendChild(el("strong", "", entry.character));
+      item.appendChild(document.createTextNode("　" + entry.text));
+      list.appendChild(item);
+    });
+    section.appendChild(list);
+    return section;
+  }
+
   /* ---------- 读书笔记 ---------- */
 
   function buildNotes(entries, profile) {
@@ -287,6 +306,7 @@
     const lines = notesHeader(entries, profile)
       .concat(notesGates(state))
       .concat(notesQuotes(state))
+      .concat(notesEpilogues(state))
       .concat(notesClosing(profile));
     return lines.join("\n");
   }
@@ -352,9 +372,20 @@
     return lines;
   }
 
+  function notesEpilogues(state) {
+    const lines = [];
+    lines.push("## 四、卷末余音");
+    lines.push("");
+    SY.epilogues.for(state).forEach(function (entry) {
+      lines.push("- **" + entry.character + "**：" + entry.text);
+    });
+    lines.push("");
+    return lines;
+  }
+
   function notesClosing(profile) {
     const lines = [];
-    lines.push("## 四、合卷之思");
+    lines.push("## 五、合卷之思");
     lines.push("");
     lines.push(profile.text);
     lines.push("");
