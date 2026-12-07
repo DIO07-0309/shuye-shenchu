@@ -185,7 +185,40 @@
     actions.appendChild(makeCopyButton("复制笔记", notes));
     actions.appendChild(dom.button("回到门录", "btn btn--ghost", goMap));
     actions.appendChild(dom.button("重新开始", "btn btn--ghost", restart));
+    appendNewRun(actions);
     return actions;
+  }
+
+  /* 只有走完全部正门，才谈得上“再读一卷”。 */
+  function isRunComplete(state) {
+    return SY.gates.completedMainCount(state) === SY.mainGates().length;
+  }
+
+  /* 本周目内化的第一张卡随你进入下一周目。 */
+  function carryCandidate(state) {
+    const active = state.thoughts && Array.isArray(state.thoughts.active)
+      ? state.thoughts.active : [];
+    return active[0] || null;
+  }
+
+  function appendNewRun(actions) {
+    const state = SY.state.current();
+    if (!isRunComplete(state)) {
+      return;
+    }
+    const button = dom.button("再读一卷", "btn btn--ghost", beginNextRun);
+    const carried = SY.thoughts.cards().filter(function (card) {
+      return card.id === carryCandidate(state);
+    })[0];
+    if (carried) {
+      button.title = "带上「" + carried.name + "」进入下一周目";
+    }
+    actions.appendChild(button);
+  }
+
+  function beginNextRun() {
+    SY.state.beginNewRun(carryCandidate(SY.state.current()));
+    SY.router.go("map");
   }
 
   function goMap() {

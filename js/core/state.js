@@ -191,6 +191,35 @@
     save(state);
   }
 
+  /* 只有已知且已解锁的思想卡能被带进下一个周目。 */
+  function carryableId(thoughtId, thoughts) {
+    if (!thoughtId || thoughts.unlocked.indexOf(thoughtId) === -1) {
+      return null;
+    }
+    const known = SY.thoughts.cards().some(function (card) {
+      return card.id === thoughtId;
+    });
+    return known ? thoughtId : null;
+  }
+
+  /* 开始新一周目：保留结局收集与思想解锁，其余归零；
+     可携带一张已解锁的思想卡，并将其内化。 */
+  function beginNewRun(carryThoughtId) {
+    const previous = current();
+    /* 玩家可能从未打开卷轴屏，先把印记换来的解锁补记上。 */
+    SY.thoughts.sync(previous);
+    const next = create();
+    next.endingsSeen = previous.endingsSeen.slice();
+    next.thoughts.unlocked = previous.thoughts.unlocked.slice();
+    const carried = carryableId(carryThoughtId, next.thoughts);
+    if (carried) {
+      next.thoughts.active = [carried];
+      next.carry = carried;
+    }
+    state = next;
+    save();
+  }
+
   SY.state = {
     create: create,
     current: current,
@@ -201,5 +230,6 @@
     migrate: migrate,
     gateRecord: gateRecord,
     recordEnding: recordEnding,
+    beginNewRun: beginNewRun,
   };
 })();
