@@ -44,12 +44,17 @@
     } else {
       actions.appendChild(dom.button("翻开古卷", "btn", goMap));
     }
+    actions.appendChild(dom.button("思想卷轴", "btn btn--ghost", openStudy));
     actions.appendChild(dom.button("玩法说明", "btn btn--ghost", openHelp));
     return actions;
   }
 
   function goMap() {
     SY.router.go("map");
+  }
+
+  function openStudy() {
+    SY.router.go("study", { from: "title" });
   }
 
   function restart() {

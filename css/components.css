@@ -253,6 +253,7 @@
 
 .map-screen__foot {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 1rem;
@@ -948,6 +949,197 @@
   gap: 0.7rem;
   justify-content: center;
   margin-top: 1.8rem;
+}
+
+/* ---------- 思想卷轴 ---------- */
+.study-screen__head {
+  padding-bottom: 1rem;
+  border-bottom: 2px solid var(--ink);
+}
+
+.study-screen__title {
+  margin-top: 0.4rem;
+  font-family: var(--kai);
+  font-size: clamp(1.6rem, 5vw, 2.1rem);
+  font-weight: 400;
+  letter-spacing: 0.16em;
+}
+
+.study-screen__hint {
+  margin-top: 0.6rem;
+  font-family: var(--kai);
+  font-size: 0.88rem;
+  line-height: 1.95;
+  color: var(--ink-soft);
+}
+
+.study-marks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(3.4rem, 1fr));
+  gap: 0.7rem;
+  justify-items: center;
+  margin: 1.5rem 0;
+  padding: 1rem 0.4rem;
+  border-top: 1px dashed rgba(91, 78, 61, 0.35);
+  border-bottom: 1px dashed rgba(91, 78, 61, 0.35);
+}
+
+.study-mark {
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.study-mark__dot {
+  display: block;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 30%, rgba(34, 27, 18, 0.92), var(--ink) 62%, rgba(34, 27, 18, 0.6));
+  box-shadow: 0 0 0 1px rgba(34, 27, 18, 0.12);
+  transition: width 300ms var(--ease-out), height 300ms var(--ease-out);
+}
+
+.study-mark__name {
+  font-family: var(--kai);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  color: var(--ink-soft);
+}
+
+.study-mark__value {
+  font-family: var(--latin);
+  font-size: 0.68rem;
+  color: var(--ink-faint);
+}
+
+.study-active {
+  margin: 1.4rem 0;
+  padding: 0.85rem 1.1rem;
+  border-left: 2px solid var(--gold);
+  background: rgba(169, 138, 79, 0.08);
+}
+
+.study-active__kicker {
+  font-size: 0.68rem;
+  letter-spacing: 0.28em;
+  color: var(--gold);
+}
+
+.study-active__empty {
+  margin-top: 0.4rem;
+  font-family: var(--kai);
+  font-size: 0.85rem;
+  color: var(--ink-faint);
+}
+
+.study-active__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.study-active__item {
+  padding: 0.12rem 0.7rem;
+  border: 1px solid rgba(169, 138, 79, 0.55);
+  border-radius: 999px;
+  font-family: var(--kai);
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.thought-cards {
+  display: grid;
+  gap: 0.8rem;
+  margin-top: 1.4rem;
+}
+
+.thought-card {
+  padding: 1rem 1.15rem;
+  border: 1px solid rgba(91, 78, 61, 0.3);
+  background: rgba(255, 252, 244, 0.32);
+}
+
+.thought-card--active {
+  border-color: rgba(156, 58, 38, 0.5);
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(156, 58, 38, 0.08), transparent 55%),
+    rgba(255, 252, 244, 0.4);
+}
+
+.thought-card--locked {
+  opacity: 0.58;
+}
+
+.thought-card__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.8rem;
+}
+
+.thought-card__mark {
+  font-size: 0.68rem;
+  letter-spacing: 0.24em;
+  color: var(--vermilion);
+}
+
+.thought-card__threshold {
+  font-family: var(--latin);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+
+.thought-card__name {
+  margin-top: 0.35rem;
+  font-family: var(--kai);
+  font-size: 1.14rem;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+
+.thought-card__blurb {
+  margin-top: 0.25rem;
+  font-family: var(--kai);
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.thought-card__effect {
+  margin-top: 0.45rem;
+  font-size: 0.8rem;
+  line-height: 1.8;
+  color: var(--ink-faint);
+}
+
+.thought-card__actions {
+  margin-top: 0.8rem;
+}
+
+.thought-card__actions .btn {
+  padding: 0.4em 1.15em;
+  font-size: 0.85rem;
+}
+
+.thought-card--active .thought-card__actions .btn {
+  border-color: var(--vermilion);
+  color: var(--vermilion-deep);
+}
+
+.study-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin-top: 1.8rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid rgba(91, 78, 61, 0.25);
 }
 
 /* ---------- 小屏适配 ---------- */
