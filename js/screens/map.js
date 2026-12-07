@@ -6,13 +6,12 @@
   "use strict";
 
   const SY = (window.SY = window.SY || {});
-  const engine = SY.engine;
   const dom = SY.dom;
   const screens = (SY.screens = SY.screens || {});
 
   function render() {
     const wrap = dom.el("div", "map-screen");
-    const done = engine.completedMainCount();
+    const done = SY.gates.completedMainCount(SY.state.current());
     const total = SY.mainGates().length;
 
     wrap.appendChild(renderHead(done, total));
@@ -74,13 +73,14 @@
   }
 
   function isHiddenRevealed(gate) {
-    const state = engine.getState();
-    return gate.hidden && (state.marks.beauty >= 3 || engine.completedMainCount() >= 3);
+    const state = SY.state.current();
+    return gate.hidden && (state.marks.beauty >= 3 || SY.gates.completedMainCount(state) >= 3);
   }
 
   function renderGateNode(gate) {
-    const record = engine.gateRecord(gate.id);
-    const unlocked = engine.isGateUnlocked(gate);
+    const state = SY.state.current();
+    const record = SY.gates.record(state, gate.id);
+    const unlocked = SY.gates.unlocked(state, gate);
     const item = dom.el("li", "gate-node");
 
     if (record.status === "done") {

@@ -6,7 +6,6 @@
   "use strict";
 
   const SY = window.SY;
-  const engine = SY.engine;
   const dom = SY.dom;
   const screens = (SY.screens = SY.screens || {});
   const SVG_NS = "http://www.w3.org/2000/svg";
@@ -136,10 +135,11 @@
 
   function render() {
     const el = dom.el;
-    const entries = engine.markEntries();
+    const state = SY.state.current();
+    const entries = SY.marks.entries(state);
     const topId = entries[0].mark.id;
     const profile = PROFILES[topId] || PROFILES.reason;
-    engine.recordEnding(topId);
+    SY.state.recordEnding(topId);
     const notes = buildNotes(entries, profile);
 
     const wrap = el("div", "ending");
@@ -192,7 +192,7 @@
   }
 
   function renderCollection(el) {
-    const state = engine.getState();
+    const state = SY.state.current();
     const section = el("div", "collection");
     section.appendChild(el("h3", "collection__title", "藏卷阁 · 你在途中收下的句子"));
 
@@ -216,7 +216,7 @@
   /* ---------- 结局收集与成就 ---------- */
 
   function renderGallery(el, currentId) {
-    const state = engine.getState();
+    const state = SY.state.current();
     const ids = Object.keys(PROFILES);
     const section = el("div", "collection");
     section.appendChild(el("h3", "collection__title",
@@ -258,7 +258,7 @@
   }
 
   function renderAchievements(el) {
-    const state = engine.getState();
+    const state = SY.state.current();
     const list = achievements(state);
     const unlocked = list.filter(function (item) {
       return item.unlocked;
@@ -283,7 +283,7 @@
   /* ---------- 读书笔记 ---------- */
 
   function buildNotes(entries, profile) {
-    const state = engine.getState();
+    const state = SY.state.current();
     const lines = notesHeader(entries, profile)
       .concat(notesGates(state))
       .concat(notesQuotes(state))
@@ -386,7 +386,7 @@
   }
 
   function restart() {
-    engine.reset();
+    SY.state.reset();
     SY.router.go("title");
   }
 

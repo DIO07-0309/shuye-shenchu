@@ -63,7 +63,7 @@
   }
 
   function boot() {
-    SY.engine.load();
+    SY.state.load();
     SY.fx.startDust(document.getElementById("dust"));
     wireSoundToggle();
     document.addEventListener("keydown", handleKey);

@@ -6,7 +6,6 @@
   "use strict";
 
   const SY = (window.SY = window.SY || {});
-  const engine = SY.engine;
   const dom = SY.dom;
   const screens = (SY.screens = SY.screens || {});
 
@@ -19,7 +18,7 @@
     if (!gate) {
       return;
     }
-    const record = engine.gateRecord(gate.id);
+    const record = SY.gates.record(SY.state.current(), gate.id);
     renderGateIntro(gate, record.status === "done");
   }
 
@@ -44,7 +43,7 @@
     if (done) {
       intro.appendChild(dom.button("此门已过 · 回到门录", "btn", goMap));
     } else {
-      const record = engine.gateRecord(gate.id);
+      const record = SY.gates.record(SY.state.current(), gate.id);
       intro.appendChild(dom.button(record.round > 0 ? "继续辩经" : "入内辩经", "btn",
         function () { renderRound(gate); }));
     }
@@ -77,7 +76,7 @@
   /* ---------- 门内：辩经 ---------- */
 
   function renderRound(gate) {
-    const record = engine.gateRecord(gate.id);
+    const record = SY.gates.record(SY.state.current(), gate.id);
     const round = gate.rounds[record.round];
 
     if (!round) {
@@ -132,7 +131,7 @@
     bubble.appendChild(dom.paragraphs(lines));
 
     if (!withReplyLines) {
-      engine.visibleLines(round).forEach(function (text) {
+      SY.gates.visibleLines(SY.state.current(), round).forEach(function (text) {
         bubble.appendChild(dom.el("p", "", text));
       });
     }
@@ -141,7 +140,7 @@
 
   function renderChoices(gate, round) {
     const list = dom.el("ul", "choices");
-    engine.visibleChoices(round).forEach(function (choice, index) {
+    SY.gates.visibleChoices(SY.state.current(), round).forEach(function (choice, index) {
       const item = dom.el("li");
       const node = dom.el("button", "choice" + (choice.requires ? " choice--echo" : ""));
       node.type = "button";
@@ -151,7 +150,7 @@
       node.appendChild(dom.el("span", "choice__text", choice.text));
       node.addEventListener("click", function () {
         SY.fx.brush();
-        engine.choose(gate, choice);
+        SY.gates.choose(SY.state.current(), gate, choice);
         renderReply(gate, round, choice);
       });
 
@@ -185,7 +184,7 @@
       block.appendChild(renderQuote(choice.quote));
     }
 
-    const record = engine.gateRecord(gate.id);
+    const record = SY.gates.record(SY.state.current(), gate.id);
     const hasNext = record.round < gate.rounds.length;
     const action = dom.el("div", "verdict__actions");
     action.appendChild(dom.button(hasNext ? "继续问难" : "听候判词", "btn", function () {
@@ -211,8 +210,9 @@
   /* ---------- 判词 ---------- */
 
   function renderVerdict(gate) {
-    engine.completeGate(gate);
-    const verdict = engine.resolveVerdict(gate);
+    const state = SY.state.current();
+    SY.gates.complete(state, gate);
+    const verdict = SY.gates.verdict(state, gate);
     const wrap = dom.el("div", "gate-screen");
     wrap.appendChild(renderPlate(gate));
 
@@ -238,7 +238,7 @@
   }
 
   function gateMarksEarned(gate) {
-    const record = engine.gateRecord(gate.id);
+    const record = SY.gates.record(SY.state.current(), gate.id);
     const totals = {};
     record.choices.forEach(function (chosen) {
       const round = gate.rounds[chosen.round];

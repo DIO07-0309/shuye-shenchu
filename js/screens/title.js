@@ -6,7 +6,6 @@
   "use strict";
 
   const SY = (window.SY = window.SY || {});
-  const engine = SY.engine;
   const dom = SY.dom;
   const screens = (SY.screens = SY.screens || {});
 
@@ -37,7 +36,7 @@
 
   function renderActions() {
     const actions = dom.el("div", "title-screen__actions");
-    const state = engine.getState();
+    const state = SY.state.current();
     const hasProgress = Object.keys(state.gates).length > 0;
     if (hasProgress) {
       actions.appendChild(dom.button("续读古卷", "btn", goMap));
@@ -55,7 +54,7 @@
 
   function restart() {
     if (window.confirm("重新开始会抹去当前进度，确定吗？")) {
-      engine.reset();
+      SY.state.reset();
       SY.router.go("map");
     }
   }

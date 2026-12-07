@@ -180,6 +180,15 @@
     return gates[gateId];
   }
 
+  function recordEnding(endingId) {
+    const state = current();
+    if (!endingId || state.endingsSeen.indexOf(endingId) !== -1) {
+      return;
+    }
+    state.endingsSeen.push(endingId);
+    save();
+  }
+
   SY.state = {
     create: create,
     current: current,
@@ -189,5 +198,6 @@
     reset: reset,
     migrate: migrate,
     gateRecord: gateRecord,
+    recordEnding: recordEnding,
   };
 })();
