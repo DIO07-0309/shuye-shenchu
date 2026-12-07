@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>书页深处 · 测试台</title>
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/motion.css">
+  <style>
+    .test-report {
+      max-width: 60rem;
+      margin: 2rem auto;
+      padding: 1.5rem;
+      border: 1px solid rgba(120, 60, 40, 0.35);
+      background: rgba(255, 252, 245, 0.85);
+      font-size: 0.95rem;
+    }
+    .test-report__summary {
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+    .test-report__summary.is-passed { color: #2f6b3f; }
+    .test-report__summary.is-failed { color: #9c3a26; }
+    .test-report__list {
+      margin: 0.75rem 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    .test-result {
+      padding: 0.35rem 0;
+      border-top: 1px dashed rgba(120, 60, 40, 0.25);
+      white-space: pre-wrap;
+    }
+    .test-result--failed { color: #9c3a26; }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <canvas class="dust" id="dust" aria-hidden="true"></canvas>
+
+    <header class="masthead">
+      <p class="masthead__greek">ΔΙΑΛΕΚΤΙΚΗ</p>
+      <div class="masthead__side">
+        <p class="masthead__course">文明经典 B · 数字人文作品 · 测试台</p>
+        <button id="sound-toggle" class="sound-toggle" type="button" aria-pressed="false"
+                title="开启或关闭声音">静</button>
+      </div>
+    </header>
+
+    <main id="app" class="app" aria-live="polite"></main>
+
+    <section id="test-report" class="test-report" aria-live="polite"></section>
+
+    <footer class="colophon">
+      <p>重庆大学 · 文明经典课程 · 2026 秋</p>
+      <p class="colophon__hint">测试台与游戏共用同一套界面与数据。</p>
+    </footer>
+  </div>
+
+  <script src="../js/data/catalog.js"></script>
+  <script src="../js/data/scenes.js"></script>
+  <script src="../js/data/gates-iliad.js"></script>
+  <script src="../js/data/gates-thucydides.js"></script>
+  <script src="../js/data/gates-hamlet.js"></script>
+  <script src="../js/data/gates-descartes.js"></script>
+  <script src="../js/data/gates-rousseau.js"></script>
+  <script src="../js/data/gates-nietzsche.js"></script>
+  <script src="../js/data/gates-schiller.js"></script>
+  <script src="../js/engine.js"></script>
+  <script src="../js/fx.js"></script>
+  <script src="../js/ui.js"></script>
+  <script src="../js/ending.js"></script>
+  <script src="../js/main.js"></script>
+
+  <script src="runner.js"></script>
+  <!-- 单元测试加入后在此逐个引入：<script src="unit/xxx.test.js"></script> -->
+  <script src="integration/smoke.test.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      function renderReport(report, mount) {
+        const summary = document.createElement("p");
+        summary.className = "test-report__summary " +
+          (report.failed ? "is-failed" : "is-passed");
+        summary.textContent = "测试结果：通过 " + report.passed + " · 失败 " + report.failed;
+        mount.appendChild(summary);
+
+        const list = document.createElement("ul");
+        list.className = "test-report__list";
+        report.results.forEach(function (result) {
+          const item = document.createElement("li");
+          item.className = "test-result " +
+            (result.ok ? "test-result--passed" : "test-result--failed");
+          item.textContent = (result.ok ? "✓ " : "✗ ") + result.suite +
+            (result.ok ? "" : "：" + result.message);
+          list.appendChild(item);
+        });
+        mount.appendChild(list);
+      }
+
+      window.addEventListener("DOMContentLoaded", function () {
+        const report = window.SY.tests.run();
+        renderReport(report, document.getElementById("test-report"));
+      });
+    })();
+  </script>
+</body>
+</html>

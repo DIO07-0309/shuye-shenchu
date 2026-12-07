@@ -1,0 +1,106 @@
+/* ============================================================
+   书页深处 · tests/integration/smoke.test.js
+   v1 回归基线：在真实 DOM 上走完七道门与结局屏。
+   ============================================================ */
+(function () {
+  "use strict";
+
+  const SY = window.SY;
+  const MAX_STEPS_PER_GATE = 120;
+
+  function query(selector) {
+    return document.querySelector(selector);
+  }
+
+  function requireNode(selector, message) {
+    const node = query(selector);
+    SY.tests.assert(node, message);
+    return node;
+  }
+
+  function clickTitleAction() {
+    requireNode(".title-screen__actions .btn", "题名屏应有进入门录的按钮").click();
+  }
+
+  function clickGateEntry() {
+    requireNode(".gate-node .btn", "门录上应有可以进入的门").click();
+  }
+
+  function clickIntroAction() {
+    requireNode(".gate-intro .btn", "门内引言应有进入辩经的按钮").click();
+  }
+
+  function clickThroughGate() {
+    let steps = 0;
+    while (!query(".verdict")) {
+      steps += 1;
+      SY.tests.assert(steps <= MAX_STEPS_PER_GATE, "门内流程不应陷入死循环");
+      const choice = query(".choice");
+      if (choice) {
+        choice.click();
+      } else {
+        requireNode(".verdict__actions .btn", "辩经过程应有继续按钮").click();
+      }
+    }
+    requireNode(".verdict__actions .btn", "判词屏应有回到门录的按钮").click();
+  }
+
+  function clickButtonByText(text) {
+    const buttons = Array.prototype.slice.call(document.querySelectorAll("button"));
+    const target = buttons.filter(function (node) {
+      return node.textContent.indexOf(text) !== -1;
+    })[0];
+    SY.tests.assert(target, "页面上应有「" + text + "」按钮");
+    target.click();
+  }
+
+  function enterAndFinishGate() {
+    clickGateEntry();
+    clickIntroAction();
+    clickThroughGate();
+  }
+
+  function assertEveryGateDone() {
+    SY.gates.forEach(function (gate) {
+      const record = SY.engine.getState().gates[gate.id];
+      SY.tests.assert(record, "门「" + gate.book + "」应留下进度记录");
+      SY.tests.equal(record.status, "done", "门「" + gate.book + "」应已完成");
+    });
+  }
+
+  SY.tests.suite("v1 冒烟：七门全流程与结局", function () {
+    const errors = [];
+    const previousOnError = window.onerror;
+    window.onerror = function (message) {
+      errors.push(String(message));
+      return false;
+    };
+
+    try {
+      SY.tests.equal(SY.gates.length, 7, "应登记七道门");
+
+      SY.engine.reset();
+      SY.ui.renderTitle();
+      clickTitleAction();
+
+      SY.mainGates().forEach(function () {
+        enterAndFinishGate();
+      });
+
+      /* 隐藏门需要审美印记：用公开状态接口布置前置条件，流程仍全部走真实界面。 */
+      SY.engine.getState().marks.beauty = 3;
+      SY.ui.renderMap();
+      enterAndFinishGate();
+
+      assertEveryGateDone();
+
+      clickButtonByText("合卷 · 查看结局");
+      SY.tests.assert(query(".radar__shape"), "结局屏应渲染思想谱系雷达图");
+      SY.tests.assert(query(".notes-preview"), "结局屏应渲染读书笔记预览");
+    } finally {
+      window.onerror = previousOnError;
+    }
+
+    SY.tests.equal(errors.length, 0, "过程中不应触发未捕获错误：" + errors.join("；"));
+  });
+})();
