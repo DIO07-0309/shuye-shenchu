@@ -1,5 +1,5 @@
 /* ============================================================
-   书页深处 · ending.js
+   书页深处 · js/screens/ending.js
    结局：思想谱系雷达图、综合判词、可导出的读书笔记。
    ============================================================ */
 (function () {
@@ -7,6 +7,8 @@
 
   const SY = window.SY;
   const engine = SY.engine;
+  const dom = SY.dom;
+  const screens = (SY.screens = SY.screens || {});
   const SVG_NS = "http://www.w3.org/2000/svg";
 
   const PROFILES = {
@@ -71,33 +73,40 @@
   /* ---------- 雷达图 ---------- */
 
   function buildRadar(entries) {
-    const width = 320;
-    const height = 300;
     const center = { x: 160, y: 146 };
     const radius = 100;
-    const count = entries.length;
     const maxValue = Math.max.apply(null, entries.map(function (entry) {
       return entry.value;
     }));
-    const scale = Math.max(4, maxValue);
-
     const svg = svgEl("svg", {
-      viewBox: "0 0 " + width + " " + height,
+      viewBox: "0 0 320 300",
       class: "radar",
       role: "img",
       "aria-label": "思想谱系雷达图",
     });
+    drawRadarGrid(svg, entries, center, radius);
+    drawRadarAxes(svg, entries, center, radius);
+    svg.appendChild(svgEl("polygon", {
+      points: polygonPoints(entries, center, radius, Math.max(4, maxValue)),
+      class: "radar__shape",
+    }));
+    drawRadarLabels(svg, entries, center, radius);
+    return svg;
+  }
 
+  function drawRadarGrid(svg, entries, center, radius) {
     [0.25, 0.5, 0.75, 1].forEach(function (ratio) {
       const points = entries.map(function (_, index) {
-        const point = axisPoint(index, ratio, center, radius, count);
+        const point = axisPoint(index, ratio, center, radius, entries.length);
         return point.x.toFixed(1) + "," + point.y.toFixed(1);
       }).join(" ");
       svg.appendChild(svgEl("polygon", { points: points, class: "radar__grid" }));
     });
+  }
 
+  function drawRadarAxes(svg, entries, center, radius) {
     entries.forEach(function (_, index) {
-      const point = axisPoint(index, 1, center, radius, count);
+      const point = axisPoint(index, 1, center, radius, entries.length);
       svg.appendChild(svgEl("line", {
         x1: center.x,
         y1: center.y,
@@ -106,14 +115,11 @@
         class: "radar__axis",
       }));
     });
+  }
 
-    svg.appendChild(svgEl("polygon", {
-      points: polygonPoints(entries, center, radius, scale),
-      class: "radar__shape",
-    }));
-
+  function drawRadarLabels(svg, entries, center, radius) {
     entries.forEach(function (entry, index) {
-      const point = axisPoint(index, 1.2, center, radius, count);
+      const point = axisPoint(index, 1.2, center, radius, entries.length);
       const anchor = point.x > center.x + 6 ? "start" : point.x < center.x - 6 ? "end" : "middle";
       const label = svgEl("text", {
         x: point.x.toFixed(1),
@@ -124,27 +130,40 @@
       label.textContent = entry.mark.short;
       svg.appendChild(label);
     });
-
-    return svg;
   }
 
   /* ---------- 结局屏 ---------- */
 
-  function render(app, el) {
+  function render() {
+    const el = dom.el;
     const entries = engine.markEntries();
     const topId = entries[0].mark.id;
     const profile = PROFILES[topId] || PROFILES.reason;
     engine.recordEnding(topId);
-    const wrap = el("div", "ending");
+    const notes = buildNotes(entries, profile);
 
+    const wrap = el("div", "ending");
+    wrap.appendChild(renderHead(el, profile));
+    wrap.appendChild(el("p", "ending__text", profile.text));
+    wrap.appendChild(renderRadarSection(el, entries));
+    wrap.appendChild(renderCollection(el));
+    wrap.appendChild(renderGallery(el, topId));
+    wrap.appendChild(renderAchievements(el));
+    wrap.appendChild(el("h3", "collection__title", "你的读书笔记（可导出）"));
+    wrap.appendChild(el("pre", "notes-preview", notes));
+    wrap.appendChild(renderActions(el, notes));
+    dom.show(wrap);
+  }
+
+  function renderHead(el, profile) {
     const head = el("div", "ending__head");
     head.appendChild(el("p", "ending__kicker", "FINIS · 合卷"));
     head.appendChild(el("h2", "ending__title", profile.title));
     head.appendChild(el("p", "ending__subtitle", profile.subtitle));
-    wrap.appendChild(head);
+    return head;
+  }
 
-    wrap.appendChild(el("p", "ending__text", profile.text));
-
+  function renderRadarSection(el, entries) {
     const radarWrap = el("div", "radar-wrap");
     radarWrap.appendChild(buildRadar(entries));
 
@@ -156,37 +175,20 @@
       legend.appendChild(item);
     });
     radarWrap.appendChild(legend);
-    wrap.appendChild(radarWrap);
+    return radarWrap;
+  }
 
-    wrap.appendChild(renderCollection(el));
-    wrap.appendChild(renderGallery(el, topId));
-    wrap.appendChild(renderAchievements(el));
-
-    const notes = buildNotes(entries, profile);
-    wrap.appendChild(el("h3", "collection__title", "你的读书笔记（可导出）"));
-    wrap.appendChild(el("pre", "notes-preview", notes));
-
+  function renderActions(el, notes) {
     const actions = el("div", "ending__actions");
     actions.appendChild(makeDownloadButton("导出读书笔记 .md", notes));
     actions.appendChild(makeCopyButton("复制笔记", notes));
-    actions.appendChild(makeButton("回到门录", "btn btn--ghost", SY.ui.renderMap));
-    actions.appendChild(makeButton("重新开始", "btn btn--ghost", restart));
-    wrap.appendChild(actions);
-
-    app.textContent = "";
-    const screen = el("section", "screen");
-    screen.appendChild(wrap);
-    app.appendChild(screen);
-    window.scrollTo({ top: 0, behavior: "auto" });
+    actions.appendChild(dom.button("回到门录", "btn btn--ghost", goMap));
+    actions.appendChild(dom.button("重新开始", "btn btn--ghost", restart));
+    return actions;
   }
 
-  function makeButton(label, className, onClick) {
-    const node = document.createElement("button");
-    node.type = "button";
-    node.className = className;
-    node.textContent = label;
-    node.addEventListener("click", onClick);
-    return node;
+  function goMap() {
+    SY.router.go("map");
   }
 
   function renderCollection(el) {
@@ -282,6 +284,14 @@
 
   function buildNotes(entries, profile) {
     const state = engine.getState();
+    const lines = notesHeader(entries, profile)
+      .concat(notesGates(state))
+      .concat(notesQuotes(state))
+      .concat(notesClosing(profile));
+    return lines.join("\n");
+  }
+
+  function notesHeader(entries, profile) {
     const lines = [];
     lines.push("# 书页深处 · 我的辩经笔记");
     lines.push("");
@@ -301,7 +311,11 @@
     lines.push("");
     lines.push("## 二、六门辩经");
     lines.push("");
+    return lines;
+  }
 
+  function notesGates(state) {
+    const lines = [];
     SY.gates.forEach(function (gate) {
       const record = state.gates[gate.id];
       if (!record || !record.choices.length) {
@@ -319,7 +333,11 @@
       });
       lines.push("");
     });
+    return lines;
+  }
 
+  function notesQuotes(state) {
+    const lines = [];
     lines.push("## 三、藏卷阁");
     lines.push("");
     if (!state.quotes.length) {
@@ -331,18 +349,22 @@
         lines.push("");
       });
     }
+    return lines;
+  }
 
+  function notesClosing(profile) {
+    const lines = [];
     lines.push("## 四、合卷之思");
     lines.push("");
     lines.push(profile.text);
     lines.push("");
     lines.push("（请在此处补写你自己的感想：哪一场辩经最让你动摇？为什么？）");
     lines.push("");
-    return lines.join("\n");
+    return lines;
   }
 
   function makeDownloadButton(label, content) {
-    return makeButton(label, "btn", function () {
+    return dom.button(label, "btn", function () {
       const blob = new Blob([content], { type: "text/markdown;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
@@ -356,7 +378,7 @@
   }
 
   function makeCopyButton(label, content) {
-    return makeButton(label, "btn btn--ghost", function () {
+    return dom.button(label, "btn btn--ghost", function () {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(content);
       }
@@ -365,8 +387,9 @@
 
   function restart() {
     engine.reset();
-    SY.ui.renderTitle();
+    SY.router.go("title");
   }
 
-  SY.ending = { render: render, buildRadar: buildRadar };
+  screens.ending = { render: render };
+  SY.router.register("ending", screens.ending);
 })();

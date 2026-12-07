@@ -102,7 +102,7 @@
       SY.tests.equal(SY.gates.length, 7, "应登记七道门");
 
       SY.engine.reset();
-      SY.ui.renderTitle();
+      SY.router.go("title");
       clickTitleAction();
 
       SY.mainGates().forEach(function () {
@@ -111,7 +111,7 @@
 
       /* 隐藏门需要审美印记：用公开状态接口布置前置条件，流程仍全部走真实界面。 */
       SY.engine.getState().marks.beauty = 3;
-      SY.ui.renderMap();
+      SY.router.go("map");
       enterAndFinishGate();
 
       assertEveryGateDone();

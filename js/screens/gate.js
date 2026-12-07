@@ -1,0 +1,263 @@
+/* ============================================================
+   书页深处 · js/screens/gate.js
+   门内流程：引言、场景、辩经回合、回响答复与判词。
+   ============================================================ */
+(function () {
+  "use strict";
+
+  const SY = (window.SY = window.SY || {});
+  const engine = SY.engine;
+  const dom = SY.dom;
+  const screens = (SY.screens = SY.screens || {});
+
+  function render(params) {
+    openGate(params.gateId);
+  }
+
+  function openGate(gateId) {
+    const gate = SY.gateById(gateId);
+    if (!gate) {
+      return;
+    }
+    const record = engine.gateRecord(gate.id);
+    renderGateIntro(gate, record.status === "done");
+  }
+
+  function goMap() {
+    SY.router.go("map");
+  }
+
+  /* ---------- 门内：场景 ---------- */
+
+  function renderGateIntro(gate, done) {
+    const wrap = dom.el("div", "gate-screen");
+    wrap.appendChild(renderPlate(gate));
+    wrap.appendChild(renderScene(gate));
+
+    const intro = dom.el("div", "gate-intro");
+    intro.appendChild(dom.paragraphs(gate.intro));
+
+    if (gate.epigraph) {
+      intro.appendChild(renderQuote(gate.epigraph));
+    }
+
+    if (done) {
+      intro.appendChild(dom.button("此门已过 · 回到门录", "btn", goMap));
+    } else {
+      const record = engine.gateRecord(gate.id);
+      intro.appendChild(dom.button(record.round > 0 ? "继续辩经" : "入内辩经", "btn",
+        function () { renderRound(gate); }));
+    }
+
+    wrap.appendChild(intro);
+    dom.show(wrap);
+  }
+
+  function renderPlate(gate) {
+    const plate = dom.el("div", "gate-plate");
+    const meta = dom.el("div", "gate-plate__meta");
+    meta.appendChild(dom.el("span", "", "第 " + gate.order + " 门"));
+    meta.appendChild(dom.el("span", "", gate.chapter));
+    plate.appendChild(meta);
+    plate.appendChild(dom.el("h2", "gate-plate__book", gate.book));
+    plate.appendChild(dom.el("p", "gate-plate__place", gate.place));
+    return plate;
+  }
+
+  function renderScene(gate, compact) {
+    const markup = SY.scenes && SY.scenes[gate.id];
+    if (!markup) {
+      return document.createDocumentFragment();
+    }
+    const banner = dom.el("figure", "gate-banner" + (compact ? " gate-banner--compact" : ""));
+    banner.innerHTML = markup;
+    return banner;
+  }
+
+  /* ---------- 门内：辩经 ---------- */
+
+  function renderRound(gate) {
+    const record = engine.gateRecord(gate.id);
+    const round = gate.rounds[record.round];
+
+    if (!round) {
+      renderVerdict(gate);
+      return;
+    }
+
+    const wrap = dom.el("div", "gate-screen");
+    wrap.appendChild(renderPlate(gate));
+    wrap.appendChild(renderScene(gate, true));
+
+    const block = dom.el("div", "dialogue-round");
+    block.appendChild(renderRoundMeter(gate, record));
+    block.appendChild(renderSpeaker(round));
+    block.appendChild(renderBubble(round, false));
+    block.appendChild(renderChoices(gate, round));
+    wrap.appendChild(block);
+
+    dom.show(wrap);
+  }
+
+  function renderRoundMeter(gate, record) {
+    const meter = dom.el("div", "round-meter");
+    meter.appendChild(dom.el("span", "round-meter__label",
+      "第 " + (record.round + 1) + " 问 · 共 " + gate.rounds.length + " 问"));
+    const dots = dom.el("span", "round-meter__dots");
+    gate.rounds.forEach(function (_, index) {
+      const dot = dom.el("i", "round-meter__dot");
+      if (index < record.round) {
+        dot.classList.add("is-done");
+      } else if (index === record.round) {
+        dot.classList.add("is-now");
+      }
+      dots.appendChild(dot);
+    });
+    meter.appendChild(dots);
+    return meter;
+  }
+
+  function renderSpeaker(round) {
+    const speaker = dom.el("p", "speaker");
+    speaker.appendChild(document.createTextNode(round.speaker));
+    if (round.era) {
+      speaker.appendChild(dom.el("span", "speaker__era", round.era));
+    }
+    return speaker;
+  }
+
+  function renderBubble(round, withReplyLines) {
+    const bubble = dom.el("div", "bubble");
+    const lines = withReplyLines ? round.replyLines || [] : round.lines || [];
+    bubble.appendChild(dom.paragraphs(lines));
+
+    if (!withReplyLines) {
+      engine.visibleLines(round).forEach(function (text) {
+        bubble.appendChild(dom.el("p", "", text));
+      });
+    }
+    return bubble;
+  }
+
+  function renderChoices(gate, round) {
+    const list = dom.el("ul", "choices");
+    engine.visibleChoices(round).forEach(function (choice, index) {
+      const item = dom.el("li");
+      const node = dom.el("button", "choice" + (choice.requires ? " choice--echo" : ""));
+      node.type = "button";
+      node.style.setProperty("--i", index);
+
+      node.appendChild(dom.el("span", "choice__index", toChineseIndex(index)));
+      node.appendChild(dom.el("span", "choice__text", choice.text));
+      node.addEventListener("click", function () {
+        SY.fx.brush();
+        engine.choose(gate, choice);
+        renderReply(gate, round, choice);
+      });
+
+      item.appendChild(node);
+      list.appendChild(item);
+    });
+    return list;
+  }
+
+  function toChineseIndex(index) {
+    return ["一", "二", "三", "四", "五", "六", "七"][index] || String(index + 1);
+  }
+
+  function renderReply(gate, round, choice) {
+    const wrap = dom.el("div", "gate-screen");
+    wrap.appendChild(renderPlate(gate));
+
+    const block = dom.el("div", "dialogue-round");
+    block.appendChild(renderSpeaker(round));
+    block.appendChild(renderBubble(round, false));
+
+    const mine = dom.el("div", "bubble bubble--choice");
+    mine.appendChild(dom.paragraphs(["你：" + choice.text]));
+    block.appendChild(mine);
+
+    const reply = dom.el("div", "bubble");
+    reply.appendChild(dom.paragraphs(choice.reply || []));
+    block.appendChild(reply);
+
+    if (choice.quote) {
+      block.appendChild(renderQuote(choice.quote));
+    }
+
+    const record = engine.gateRecord(gate.id);
+    const hasNext = record.round < gate.rounds.length;
+    const action = dom.el("div", "verdict__actions");
+    action.appendChild(dom.button(hasNext ? "继续问难" : "听候判词", "btn", function () {
+      if (hasNext) {
+        renderRound(gate);
+      } else {
+        renderVerdict(gate);
+      }
+    }));
+    block.appendChild(action);
+
+    wrap.appendChild(block);
+    dom.show(wrap);
+  }
+
+  function renderQuote(quote) {
+    const card = dom.el("blockquote", "quote-card");
+    card.appendChild(dom.el("p", "quote-card__text", "「" + quote.text + "」"));
+    card.appendChild(dom.el("p", "quote-card__source", "—— " + quote.source));
+    return card;
+  }
+
+  /* ---------- 判词 ---------- */
+
+  function renderVerdict(gate) {
+    engine.completeGate(gate);
+    const verdict = engine.resolveVerdict(gate);
+    const wrap = dom.el("div", "gate-screen");
+    wrap.appendChild(renderPlate(gate));
+
+    const card = dom.el("div", "verdict");
+    card.appendChild(dom.el("span", "verdict__stamp", "已过此门"));
+    card.appendChild(dom.el("p", "verdict__kicker", "判词"));
+    card.appendChild(dom.el("h3", "verdict__title", verdict.title));
+    card.appendChild(dom.el("p", "verdict__text", verdict.text));
+    SY.fx.bell(523.25, 1.6);
+
+    const chips = dom.el("ul", "verdict__marks");
+    gateMarksEarned(gate).forEach(function (entry) {
+      chips.appendChild(dom.el("li", "mark-chip", entry.mark.name + " +" + entry.value));
+    });
+    card.appendChild(chips);
+
+    const actions = dom.el("div", "verdict__actions");
+    actions.appendChild(dom.button("收下判词 · 回到门录", "btn", goMap));
+    card.appendChild(actions);
+
+    wrap.appendChild(card);
+    dom.show(wrap);
+  }
+
+  function gateMarksEarned(gate) {
+    const record = engine.gateRecord(gate.id);
+    const totals = {};
+    record.choices.forEach(function (chosen) {
+      const round = gate.rounds[chosen.round];
+      const choice = round && round.choices.find(function (candidate) {
+        return candidate.id === chosen.choiceId;
+      });
+      Object.keys((choice && choice.marks) || {}).forEach(function (markId) {
+        totals[markId] = (totals[markId] || 0) + choice.marks[markId];
+      });
+    });
+    return Object.keys(totals).map(function (markId) {
+      return { mark: SY.markById(markId), value: totals[markId] };
+    }).filter(function (entry) {
+      return entry.mark;
+    }).sort(function (a, b) {
+      return b.value - a.value;
+    });
+  }
+
+  screens.gate = { render: render };
+  SY.router.register("gate", screens.gate);
+})();

@@ -1,12 +1,73 @@
 /* ============================================================
    书页深处 · main.js
-   启动入口。
+   启动入口：加载古卷、点亮氛围、接上键盘，然后打开题名屏。
    ============================================================ */
 (function () {
   "use strict";
 
+  const SY = (window.SY = window.SY || {});
+
+  function isTypingTarget(node) {
+    const tag = node && node.tagName;
+    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+  }
+
+  function selectChoiceByNumber(event) {
+    const choices = Array.prototype.slice.call(document.querySelectorAll(".choice"));
+    if (!choices.length || !/^[1-9]$/.test(event.key)) {
+      return false;
+    }
+    const target = choices[Number(event.key) - 1];
+    if (target) {
+      target.click();
+      event.preventDefault();
+    }
+    return true;
+  }
+
+  function continuePrimary(event) {
+    const onButton = event.target && event.target.tagName === "BUTTON";
+    const primary = document.querySelector(".verdict__actions .btn, .gate-intro .btn");
+    if (primary && !onButton) {
+      primary.click();
+      event.preventDefault();
+    }
+  }
+
+  function handleKey(event) {
+    if (event.defaultPrevented || isTypingTarget(event.target)) {
+      return;
+    }
+    if (event.key === "Escape") {
+      SY.screens.help.close();
+      return;
+    }
+    if (selectChoiceByNumber(event)) {
+      return;
+    }
+    if (event.key === "Enter" || event.key === " ") {
+      continuePrimary(event);
+    }
+  }
+
+  function wireSoundToggle() {
+    const toggle = document.getElementById("sound-toggle");
+    if (!toggle) {
+      return;
+    }
+    toggle.addEventListener("click", function () {
+      const enabled = SY.fx.toggleSound();
+      toggle.setAttribute("aria-pressed", String(enabled));
+      toggle.textContent = enabled ? "声" : "静";
+    });
+  }
+
   function boot() {
-    window.SY.ui.boot();
+    SY.engine.load();
+    SY.fx.startDust(document.getElementById("dust"));
+    wireSoundToggle();
+    document.addEventListener("keydown", handleKey);
+    SY.router.go("title");
   }
 
   if (document.readyState === "loading") {

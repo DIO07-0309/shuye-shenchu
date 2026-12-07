@@ -1,0 +1,127 @@
+/* ============================================================
+   书页深处 · js/screens/map.js
+   门录：七道门的进度、解锁状态与进入入口。
+   ============================================================ */
+(function () {
+  "use strict";
+
+  const SY = (window.SY = window.SY || {});
+  const engine = SY.engine;
+  const dom = SY.dom;
+  const screens = (SY.screens = SY.screens || {});
+
+  function render() {
+    const wrap = dom.el("div", "map-screen");
+    const done = engine.completedMainCount();
+    const total = SY.mainGates().length;
+
+    wrap.appendChild(renderHead(done, total));
+    wrap.appendChild(renderProgress(done, total));
+    wrap.appendChild(renderGateList());
+    wrap.appendChild(renderFoot(done, total));
+    dom.show(wrap);
+  }
+
+  function renderHead(done, total) {
+    const head = dom.el("div", "map-screen__head");
+    const headText = dom.el("div");
+    headText.appendChild(dom.el("p", "kicker", "GATE REGISTER"));
+    headText.appendChild(dom.el("h2", "map-screen__title", "门录"));
+    head.appendChild(headText);
+    head.appendChild(dom.el("p", "map-screen__progress", "已过 " + done + " / " + total));
+    return head;
+  }
+
+  function renderProgress(done, total) {
+    const bar = dom.el("div", "map-progress");
+    bar.setAttribute("role", "progressbar");
+    bar.setAttribute("aria-valuemin", "0");
+    bar.setAttribute("aria-valuemax", String(total));
+    bar.setAttribute("aria-valuenow", String(done));
+    const fill = dom.el("div", "map-progress__fill");
+    fill.style.width = Math.round((done / total) * 100) + "%";
+    bar.appendChild(fill);
+    return bar;
+  }
+
+  function renderGateList() {
+    const list = dom.el("ol", "gate-list");
+    SY.gates.forEach(function (gate) {
+      if (gate.hidden && !isHiddenRevealed(gate)) {
+        return;
+      }
+      list.appendChild(renderGateNode(gate));
+    });
+    return list;
+  }
+
+  function renderFoot(done, total) {
+    const foot = dom.el("div", "map-screen__foot");
+    foot.appendChild(dom.button("玩法", "btn btn--ghost", openHelp));
+    foot.appendChild(dom.el("span", "muted", "古卷记得你走过的每一步。"));
+    if (done === total) {
+      foot.appendChild(dom.button("合卷 · 查看结局", "btn", openEnding));
+    }
+    return foot;
+  }
+
+  function openHelp() {
+    SY.screens.help.open();
+  }
+
+  function openEnding() {
+    SY.router.go("ending");
+  }
+
+  function isHiddenRevealed(gate) {
+    const state = engine.getState();
+    return gate.hidden && (state.marks.beauty >= 3 || engine.completedMainCount() >= 3);
+  }
+
+  function renderGateNode(gate) {
+    const record = engine.gateRecord(gate.id);
+    const unlocked = engine.isGateUnlocked(gate);
+    const item = dom.el("li", "gate-node");
+
+    if (record.status === "done") {
+      item.classList.add("gate-node--done");
+    } else if (unlocked) {
+      item.classList.add("gate-node--open");
+    } else {
+      item.classList.add("gate-node--locked");
+    }
+
+    item.appendChild(dom.el("span", "gate-node__seal",
+      record.status === "done" ? "✓" : String(gate.order)));
+    item.appendChild(renderGateBody(gate, record, unlocked));
+    return item;
+  }
+
+  function renderGateBody(gate, record, unlocked) {
+    const body = dom.el("div", "gate-node__body");
+    body.appendChild(dom.el("p", "gate-node__book", gate.book));
+    body.appendChild(dom.el("p", "gate-node__place", gate.place));
+
+    if (record.status === "done") {
+      body.appendChild(dom.el("p", "gate-node__status", "已过此门 · " + (record.verdict || "")));
+    } else if (unlocked) {
+      body.appendChild(dom.el("p", "gate-node__status",
+        record.round > 0 ? "辩经中 · 第 " + (record.round + 1) + " 问" : "门已开启"));
+      const action = dom.el("div", "gate-node__action");
+      action.appendChild(dom.button(record.round > 0 ? "继续辩经" : "推门而入", "btn",
+        function () { openGate(gate.id); }));
+      body.appendChild(action);
+    } else {
+      body.appendChild(dom.el("p", "gate-node__status",
+        gate.hidden ? "雾中之门，尚未开启" : "须先过前一门"));
+    }
+    return body;
+  }
+
+  function openGate(gateId) {
+    SY.router.go("gate", { gateId: gateId });
+  }
+
+  screens.map = { render: render };
+  SY.router.register("map", screens.map);
+})();
