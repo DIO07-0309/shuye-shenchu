@@ -7,8 +7,6 @@
   "use strict";
 
   const SY = (window.SY = window.SY || {});
-  const BOND_MIN = -3;
-  const BOND_MAX = 3;
 
   /* 本门尚未抉择时返回代价数据；已抉择（不可撤回）则返回 null。 */
   function pending(state, gate) {
@@ -25,17 +23,13 @@
     })[0] || null;
   }
 
-  function clamp(value) {
-    return Math.max(BOND_MIN, Math.min(BOND_MAX, value));
-  }
-
-  /* 关系值暂在此直接累加并限制；Task 7 会换成 SY.bonds.adjust。 */
-  function applyOption(state, record, option) {
+  /* 关系值统一由 SY.bonds.adjust 累加并限制，避免出现第二处夹取逻辑。 */
+  function applyOption(state, gate, option) {
     if (option.flag) {
       state.flags[option.flag] = true;
     }
     SY.marks.add(state, option.marks);
-    record.bond = clamp(record.bond + (option.bond || 0));
+    SY.bonds.adjust(state, gate.id, option.bond || 0);
   }
 
   function resolve(state, gate, optionId) {
@@ -47,9 +41,8 @@
     if (!option) {
       return null;
     }
-    const record = SY.state.gateRecord(gate.id, state);
-    record.stakeChoice = option.id;
-    applyOption(state, record, option);
+    SY.state.gateRecord(gate.id, state).stakeChoice = option.id;
+    applyOption(state, gate, option);
     SY.state.save(state);
     return option;
   }

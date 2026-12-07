@@ -64,6 +64,9 @@
   function choose(state, gate, choice) {
     const gateRecord = record(state, gate.id);
     SY.marks.add(state, choice.marks);
+    /* 选项可带 bond（本门关系）与 companion（同伴关系），缺省均为 0。 */
+    SY.bonds.adjust(state, gate.id, choice.bond || 0);
+    SY.bonds.companionAdjust(state, choice.companion || 0);
     if (choice.flag) {
       state.flags[choice.flag] = true;
     }

@@ -16,6 +16,7 @@
 
     wrap.appendChild(renderHead(done, total));
     wrap.appendChild(renderProgress(done, total));
+    wrap.appendChild(renderCompanion());
     wrap.appendChild(renderGateList());
     wrap.appendChild(renderFoot(done, total));
     dom.show(wrap);
@@ -41,6 +42,15 @@
     fill.style.width = Math.round((done / total) * 100) + "%";
     bar.appendChild(fill);
     return bar;
+  }
+
+  /* 同伴「书灵 · 菲洛斯」的一句话点评，随同伴关系换档。 */
+  function renderCompanion() {
+    const companion = dom.el("blockquote", "companion-line");
+    companion.appendChild(dom.el("p", "companion-line__name", "书灵 · 菲洛斯"));
+    companion.appendChild(dom.el("p", "companion-line__text",
+      SY.bonds.companionLine(SY.state.current())));
+    return companion;
   }
 
   function renderGateList() {

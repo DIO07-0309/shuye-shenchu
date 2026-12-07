@@ -118,6 +118,7 @@
             id: "honor",
             text: "怒得有理。荣誉是英雄的全部，被夺走荣誉的人有资格愤怒。",
             marks: { tragedy: 2, power: 1 },
+            bond: 1,
             flag: "honor-first",
             note: "我认为阿喀琉斯的愤怒首先是荣誉受损的正当回应。",
             reply: [
@@ -133,6 +134,8 @@
             id: "finite",
             text: "愤怒可以理解，但你把愤怒当成了逃避。真正难的，是在有限里仍然选择行动。",
             marks: { tragedy: 3, reason: 1 },
+            bond: 2,
+            companion: 1,
             flag: "finite-action",
             note: "我理解愤怒，但认为英雄的难处在于明知有限仍然行动。",
             reply: [
@@ -148,6 +151,7 @@
             id: "community",
             text: "先别谈命运。回营去吧，赫克托耳正在烧你们的船。个人的荣誉，比整支军队的存亡更重要吗？",
             marks: { power: 2, contract: 2 },
+            bond: 1,
             flag: "community-first",
             note: "我劝阿喀琉斯把军队的存亡放在个人荣誉之前。",
             reply: [
@@ -174,6 +178,7 @@
             id: "city",
             text: "因为城邦先于个人。你是王子，先尽责，再谈恐惧。",
             marks: { contract: 2, power: 2 },
+            bond: 1,
             flag: "city-before-self",
             note: "我主张城邦先于个人，赫克托耳应当出战。",
             reply: [
@@ -189,6 +194,7 @@
             id: "glory",
             text: "因为荣誉比生命长。与其看着城市陷落，不如战死城下。",
             marks: { tragedy: 2, power: 1 },
+            bond: 0,
             flag: "glory-over-life",
             note: "我认为赫克托耳应当为不朽的荣誉而战。",
             reply: [
@@ -204,6 +210,8 @@
             id: "family",
             text: "那就别出城。守住家人，也是守住城邦的一部分。英雄不是只有战死一种。",
             marks: { beauty: 2, contract: 1 },
+            bond: 2,
+            companion: 1,
             flag: "family-first",
             note: "我认为赫克托耳应当为家人留下，英雄不只一种。",
             reply: [
@@ -229,6 +237,8 @@
             id: "shared",
             text: "不疯。你是在赎回一个父亲最后的尊严，也是在提醒他：你们同样是人。",
             marks: { tragedy: 3, beauty: 1 },
+            bond: 2,
+            companion: 1,
             flag: "shared-mortality",
             note: "我认为普里阿摩斯应当向阿喀琉斯恳求，以共同的有死性打动他。",
             reply: [
@@ -244,6 +254,8 @@
             id: "vengeance",
             text: "疯。仇恨不能被礼物收买，你应该为儿子复仇，而不是求他。",
             marks: { power: 2, critique: 1 },
+            bond: -2,
+            companion: -1,
             flag: "vengeance",
             note: "我认为普里阿摩斯不该卑躬屈膝，而应为儿子复仇。",
             reply: [
@@ -259,6 +271,7 @@
             id: "politics",
             text: "这不是疯，是政治。你带来多少赎礼？让双方体面地结束这一部分。",
             marks: { contract: 2, reason: 2 },
+            bond: -1,
             flag: "political-exchange",
             note: "我把普里阿摩斯的恳求理解为一种政治交换。",
             reply: [
@@ -273,6 +286,11 @@
         ],
       },
     ],
+    bondLines: {
+      cold: "帐中的火没有为你添柴。英雄们听你说话，却不把背交给你。",
+      neutral: "他们记住了你的声音，还不曾记住你的立场。下一次开口，可以更靠近一些。",
+      warm: "帐中的火为你留着。英雄们开始把难题递到你手里，而不只是讲给你听。",
+    },
     verdicts: [
       {
         requires: { flags: ["finite-action"] },

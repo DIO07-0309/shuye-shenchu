@@ -88,6 +88,8 @@
             id: "radical",
             text: "怀疑一切。哪怕数学和神也在所不惜，直到找到不可怀疑的东西。",
             marks: { reason: 3, critique: 1 },
+            bond: 2,
+            companion: 1,
             flag: "radical-doubt",
             note: "我选择彻底的普遍怀疑。",
             reply: [
@@ -103,6 +105,7 @@
             id: "prudent",
             text: "只怀疑不确定的，保留那些经得起检验的常识。",
             marks: { reason: 1, contract: 2 },
+            bond: 1,
             flag: "prudent-doubt",
             note: "我主张有限的、审慎的怀疑。",
             reply: [
@@ -118,6 +121,7 @@
             id: "faith",
             text: "别再怀疑了。回到信仰与常识，怀疑会把人变成孤岛。",
             marks: { contract: 2, beauty: 1, tragedy: 1 },
+            bond: -2,
             flag: "doubt-fatigue",
             note: "我劝笛卡尔停止怀疑，回到信仰与常识。",
             reply: [
@@ -150,6 +154,7 @@
             id: "extension",
             text: "本质是广延：它能占据空间、可被数学描述。颜色气味只是变化的部分。",
             marks: { reason: 3, power: 1 },
+            bond: 1,
             flag: "extension-thesis",
             note: "我认为蜡的本质是广延，可由数学把握。",
             reply: [
@@ -165,6 +170,7 @@
             id: "senses",
             text: "本质就是感官性质的总和。颜色、气味、触感变了，它也就变了。",
             marks: { tragedy: 2, beauty: 2 },
+            bond: -1,
             flag: "sense-essential",
             note: "我认为事物的本质就是可感的性质。",
             reply: [
@@ -180,6 +186,8 @@
             id: "mind",
             text: "它是什么，取决于“我”怎么判断。真正确定的不是蜡，而是正在认识它的心灵。",
             marks: { reason: 2, critique: 1, contract: 1 },
+            bond: 2,
+            companion: 1,
             flag: "mind-first",
             note: "我认为确定的起点是认识的心灵，而非外物。",
             reply: [
@@ -206,6 +214,7 @@
             id: "will",
             text: "来自意志超出理智：我能意欲的比我能明白的更多，于是我在不明白时也下了判断。",
             marks: { reason: 3, contract: 1 },
+            bond: 1,
             flag: "will-exceeds",
             note: "我认为错误源于意志超出理智的范围。",
             reply: [
@@ -221,6 +230,7 @@
             id: "theodicy",
             text: "也许上帝允许局部的恶，是为了整体的善：错误、苦难都是自由和秩序的代价。",
             marks: { contract: 2, tragedy: 2 },
+            bond: 0,
             flag: "theodicy",
             note: "我为上帝辩护：恶是自由与秩序的代价。",
             reply: [
@@ -236,6 +246,8 @@
             id: "no-god",
             text: "不要上帝了。只信你自己：我思是唯一的起点，往下走到底。",
             marks: { critique: 3, reason: 1 },
+            bond: -2,
+            companion: -1,
             flag: "autonomy",
             note: "我主张放弃上帝，以自我为唯一起点。",
             reply: [
@@ -250,6 +262,11 @@
         ],
       },
     ],
+    bondLines: {
+      cold: "火炉旁的位置还在，可笛卡尔不再抬头。你更像一个旁听者，而不是同行的人。",
+      neutral: "他愿意把蜡递给你看，也愿意听你的反驳。你们之间，是一条还在铺的路。",
+      warm: "他把笔放下，先听你说完。在这间书房里，你已经不是客人。",
+    },
     verdicts: [
       {
         requires: { flags: ["radical-doubt"] },

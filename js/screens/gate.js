@@ -408,6 +408,7 @@
     card.appendChild(dom.el("p", "verdict__kicker", "判词"));
     card.appendChild(dom.el("h3", "verdict__title", verdict.title));
     card.appendChild(dom.el("p", "verdict__text", verdict.text));
+    appendBondTone(card, state, gate);
     SY.fx.bell(523.25, 1.6);
 
     const chips = dom.el("ul", "verdict__marks");
@@ -422,6 +423,15 @@
 
     wrap.appendChild(card);
     dom.show(wrap);
+  }
+
+  /* 关系语气只追加在判词之后，不替代基于印记与旗帜的判词。 */
+  function appendBondTone(card, state, gate) {
+    const bond = SY.gates.record(state, gate.id).bond;
+    const line = gate.bondLines && gate.bondLines[SY.bonds.tier(bond)];
+    if (line) {
+      card.appendChild(dom.el("p", "verdict__bond", line));
+    }
   }
 
   function gateMarksEarned(gate) {
