@@ -7,6 +7,27 @@
 
   const SY = window.SY;
   const MAX_STEPS_PER_GATE = 120;
+  const SAVE_SLOT = "shuye-progress-v1";
+
+  function readSaveSlot() {
+    try {
+      return window.localStorage.getItem(SAVE_SLOT);
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function restoreSaveSlot(value) {
+    try {
+      if (value === null) {
+        window.localStorage.removeItem(SAVE_SLOT);
+      } else {
+        window.localStorage.setItem(SAVE_SLOT, value);
+      }
+    } catch (error) {
+      /* 存储不可用时无需恢复。 */
+    }
+  }
 
   function query(selector) {
     return document.querySelector(selector);
@@ -71,6 +92,7 @@
   SY.tests.suite("v1 冒烟：七门全流程与结局", function () {
     const errors = [];
     const previousOnError = window.onerror;
+    const savedSlot = readSaveSlot();
     window.onerror = function (message) {
       errors.push(String(message));
       return false;
@@ -99,8 +121,10 @@
       SY.tests.assert(query(".notes-preview"), "结局屏应渲染读书笔记预览");
     } finally {
       window.onerror = previousOnError;
+      restoreSaveSlot(savedSlot);
     }
 
+    SY.tests.equal(readSaveSlot(), savedSlot, "冒烟测试结束后不应改动真实存档槽");
     SY.tests.equal(errors.length, 0, "过程中不应触发未捕获错误：" + errors.join("；"));
   });
 })();

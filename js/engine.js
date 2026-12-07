@@ -6,79 +6,29 @@
   "use strict";
 
   const SY = window.SY;
-  const STORAGE_KEY = "shuye-progress-v1";
 
-  let state = null;
+  /* 状态与存档由 js/core/state.js 负责；此处保留 v1 的引擎接口。 */
 
-  function createMarks() {
-    const marks = {};
-    SY.marks.forEach(function (mark) {
-      marks[mark.id] = 0;
-    });
-    return marks;
-  }
-
-  function createState() {
-    return {
-      marks: createMarks(),
-      flags: {},
-      quotes: [],
-      gates: {},
-      endingsSeen: [],
-      startedAt: Date.now(),
-    };
-  }
-
-  function mergeSaved(saved) {
-    const fresh = createState();
-    if (!saved || typeof saved !== "object") {
-      return fresh;
-    }
-    Object.assign(fresh.marks, saved.marks || {});
-    Object.assign(fresh.flags, saved.flags || {});
-    Object.assign(fresh.gates, saved.gates || {});
-    fresh.quotes = Array.isArray(saved.quotes) ? saved.quotes : [];
-    fresh.endingsSeen = Array.isArray(saved.endingsSeen) ? saved.endingsSeen : [];
-    fresh.startedAt = saved.startedAt || fresh.startedAt;
-    return fresh;
+  function getState() {
+    return SY.state.current();
   }
 
   function load() {
-    state = createState();
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        state = mergeSaved(JSON.parse(raw));
-      }
-    } catch (error) {
-      state = createState();
-    }
+    SY.state.load();
   }
 
   function save() {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch (error) {
-      /* 无痕模式或禁用存储时静默降级。 */
-    }
-  }
-
-  function getState() {
-    return state;
+    SY.state.save();
   }
 
   function reset() {
-    state = createState();
-    save();
+    SY.state.reset();
   }
 
   /* ---------- 门的进度 ---------- */
 
   function gateRecord(gateId) {
-    if (!state.gates[gateId]) {
-      state.gates[gateId] = { status: "open", round: 0, choices: [] };
-    }
-    return state.gates[gateId];
+    return SY.state.gateRecord(gateId);
   }
 
   function completedMainCount() {
@@ -89,7 +39,7 @@
 
   function isGateUnlocked(gate) {
     if (gate.hidden) {
-      return state.marks.beauty >= 3 && completedMainCount() >= 3;
+      return getState().marks.beauty >= 3 && completedMainCount() >= 3;
     }
     if (gate.order === 1) {
       return true;
@@ -106,6 +56,7 @@
     if (!requires) {
       return true;
     }
+    const state = getState();
     const flagsOk = (requires.flags || []).every(function (flag) {
       return Boolean(state.flags[flag]);
     });
@@ -134,6 +85,7 @@
   /* ---------- 选择与结算 ---------- */
 
   function applyMarks(marks) {
+    const state = getState();
     Object.keys(marks || {}).forEach(function (markId) {
       if (typeof state.marks[markId] === "number") {
         state.marks[markId] += marks[markId];
@@ -145,7 +97,7 @@
     if (!choice.quote) {
       return;
     }
-    state.quotes.push({
+    getState().quotes.push({
       id: gate.id + ":" + choice.id,
       text: choice.quote.text,
       source: choice.quote.source,
@@ -154,6 +106,7 @@
   }
 
   function choose(gate, choice) {
+    const state = getState();
     const record = gateRecord(gate.id);
     applyMarks(choice.marks);
     if (choice.flag) {
@@ -188,6 +141,7 @@
   }
 
   function recordEnding(endingId) {
+    const state = getState();
     if (!endingId || state.endingsSeen.indexOf(endingId) !== -1) {
       return;
     }
@@ -198,6 +152,7 @@
   /* ---------- 汇总 ---------- */
 
   function markEntries() {
+    const state = getState();
     return SY.marks.map(function (mark) {
       return { mark: mark, value: state.marks[mark.id] || 0 };
     }).sort(function (a, b) {

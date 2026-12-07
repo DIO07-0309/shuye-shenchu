@@ -1,0 +1,193 @@
+/* ============================================================
+   书页深处 · js/core/state.js
+   状态形状 v2、读写、以及 v1 存档的无损迁移。
+   ============================================================ */
+(function () {
+  "use strict";
+
+  const SY = (window.SY = window.SY || {});
+  const STORAGE_KEY = "shuye-progress-v1";
+  const VERSION = 2;
+
+  let state = null;
+
+  function isObject(value) {
+    return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+  }
+
+  function markIds() {
+    return (SY.marks || []).map(function (mark) {
+      return mark.id;
+    });
+  }
+
+  function emptyMarks() {
+    const marks = {};
+    markIds().forEach(function (id) {
+      marks[id] = 0;
+    });
+    return marks;
+  }
+
+  function emptyGateRecord() {
+    return {
+      status: "open",
+      round: 0,
+      choices: [],
+      bond: 0,
+      visitedTopics: [],
+      stakeChoice: null,
+      interaction: null,
+    };
+  }
+
+  function create() {
+    return {
+      version: VERSION,
+      marks: emptyMarks(),
+      flags: {},
+      quotes: [],
+      endingsSeen: [],
+      startedAt: Date.now(),
+      gates: {},
+      thoughts: { unlocked: [], active: [] },
+      companion: { bond: 0, memory: [] },
+      carry: null,
+    };
+  }
+
+  function mergeMarks(saved) {
+    const marks = emptyMarks();
+    markIds().forEach(function (id) {
+      if (isObject(saved) && typeof saved[id] === "number") {
+        marks[id] = saved[id];
+      }
+    });
+    return marks;
+  }
+
+  function mergeGateRecord(saved) {
+    const record = emptyGateRecord();
+    if (!isObject(saved)) {
+      return record;
+    }
+    Object.assign(record, saved);
+    if (!Array.isArray(record.choices)) {
+      record.choices = [];
+    }
+    if (!Array.isArray(record.visitedTopics)) {
+      record.visitedTopics = [];
+    }
+    return record;
+  }
+
+  function mergeGates(saved) {
+    const gates = {};
+    if (!isObject(saved)) {
+      return gates;
+    }
+    Object.keys(saved).forEach(function (gateId) {
+      gates[gateId] = mergeGateRecord(saved[gateId]);
+    });
+    return gates;
+  }
+
+  function mergeThoughts(saved) {
+    const thoughts = { unlocked: [], active: [] };
+    if (isObject(saved)) {
+      Object.assign(thoughts, saved);
+    }
+    if (!Array.isArray(thoughts.unlocked)) {
+      thoughts.unlocked = [];
+    }
+    if (!Array.isArray(thoughts.active)) {
+      thoughts.active = [];
+    }
+    return thoughts;
+  }
+
+  function mergeCompanion(saved) {
+    const companion = { bond: 0, memory: [] };
+    if (isObject(saved)) {
+      Object.assign(companion, saved);
+    }
+    if (!Array.isArray(companion.memory)) {
+      companion.memory = [];
+    }
+    return companion;
+  }
+
+  function migrate(saved) {
+    const fresh = create();
+    if (!isObject(saved)) {
+      return fresh;
+    }
+    const startedAt = typeof saved.startedAt === "number" ? saved.startedAt : fresh.startedAt;
+    const merged = Object.assign(fresh, saved);
+    merged.version = VERSION;
+    merged.marks = mergeMarks(saved.marks);
+    merged.flags = isObject(saved.flags) ? saved.flags : {};
+    merged.quotes = Array.isArray(saved.quotes) ? saved.quotes : [];
+    merged.endingsSeen = Array.isArray(saved.endingsSeen) ? saved.endingsSeen : [];
+    merged.startedAt = startedAt;
+    merged.gates = mergeGates(saved.gates);
+    merged.thoughts = mergeThoughts(saved.thoughts);
+    merged.companion = mergeCompanion(saved.companion);
+    return merged;
+  }
+
+  function current() {
+    if (!state) {
+      state = create();
+    }
+    return state;
+  }
+
+  function replace(next) {
+    state = next;
+  }
+
+  function load() {
+    state = create();
+    const raw = SY.storage.read(STORAGE_KEY);
+    if (!raw) {
+      return;
+    }
+    try {
+      state = migrate(JSON.parse(raw));
+    } catch (error) {
+      state = create();
+    }
+  }
+
+  function save() {
+    if (!state) {
+      return;
+    }
+    SY.storage.write(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function reset() {
+    state = create();
+    save();
+  }
+
+  function gateRecord(gateId) {
+    const gates = current().gates;
+    if (!gates[gateId]) {
+      gates[gateId] = emptyGateRecord();
+    }
+    return gates[gateId];
+  }
+
+  SY.state = {
+    create: create,
+    current: current,
+    replace: replace,
+    load: load,
+    save: save,
+    reset: reset,
+    migrate: migrate,
+    gateRecord: gateRecord,
+  };
+})();

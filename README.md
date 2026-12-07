@@ -32,7 +32,7 @@
 
 ### 运行测试
 
-用浏览器打开 `tests/harness.html`：它会按 `index.html` 的顺序加载同一套游戏脚本，运行 `tests/` 下的测试，并在页面上显示通过/失败数量与失败详情。当前的基线是一条 v1 冒烟测试：重置进度后从门录依次走完七道门（含隐藏门），再验证结局屏的雷达图与读书笔记预览。
+用浏览器打开 `tests/harness.html`：它会按 `index.html` 的顺序加载同一套游戏脚本，运行 `tests/` 下的测试，并在页面上显示通过/失败数量与失败详情。当前的测试包括状态迁移单元测试（v1 存档升级到 v2、未知字段保留、默认形状）与一条 v1 冒烟测试：重置进度后从门录依次走完七道门（含隐藏门），再验证结局屏的雷达图与读书笔记预览。冒烟测试会在结束时恢复真实存档槽，不会改写玩家进度。
 
 ## 三、六部经典与主题
 
@@ -81,7 +81,10 @@
 │  │  ├─ gates-rousseau.js    第五门
 │  │  ├─ gates-nietzsche.js   第六门
 │  │  └─ gates-schiller.js    第七门（隐藏）
-│  ├─ engine.js               状态机：印记、旗帜、摘句、进度、存档
+│  ├─ core/
+│  │  ├─ storage.js           localStorage 封装（不可用时静默降级）
+│  │  └─ state.js             v2 状态形状、读写与 v1 存档迁移
+│  ├─ engine.js               旧引擎：印记、旗帜、摘句、门的进度（状态委托给 core/state.js）
 │  ├─ fx.js                   浮尘粒子与 WebAudio 音效
 │  ├─ ui.js                   屏幕渲染与导航
 │  ├─ ending.js               谱系雷达图、结局判词、成就、读书笔记导出
@@ -89,6 +92,10 @@
 ├─ tests/
 │  ├─ harness.html            浏览器测试页
 │  ├─ runner.js               断言与套件运行器
+│  ├─ unit/
+│  │  └─ state.test.js        状态默认值与 v1→v2 迁移
+│  ├─ fixtures/
+│  │  └─ state-v1.json        v1 存档样例
 │  └─ integration/
 │     └─ smoke.test.js        v1 回归基线：七门全流程与结局屏
 └─ README.md
