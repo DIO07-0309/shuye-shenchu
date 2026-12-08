@@ -8,7 +8,10 @@
 
   const SY = (window.SY = window.SY || {});
   const dom = SY.dom;
-  const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+  const shared = SY.interactionShared;
+  const prefersReducedMotion = shared.prefersReducedMotion;
+  const isTypingTarget = shared.isTypingTarget;
+  const skipMechanism = shared.skipMechanism;
   const COUNT_DURATION = 520;
 
   /* ---------- 纯计算 ---------- */
@@ -111,10 +114,6 @@
   }
 
   /* ---------- 渲染 ---------- */
-
-  function prefersReducedMotion() {
-    return Boolean(window.matchMedia && window.matchMedia(REDUCED_MOTION).matches);
-  }
 
   function buildTally() {
     const wrap = dom.el("div", "vote__tally");
@@ -300,6 +299,7 @@
   function renderResult(session) {
     const view = session.view;
     const outcome = session.outcome;
+    view.result.classList.add("is-visible");
     view.result.appendChild(dom.el("p", "vote__result-kicker",
       "表决结果 · " + (session.result.passed ? "通过" : "否决")));
     view.result.appendChild(dom.el("p", "vote__result-title", outcome.title));
@@ -309,7 +309,6 @@
     view.result.appendChild(dom.button("收下表决结果", "btn vote__continue", function () {
       settle(session);
     }));
-    view.result.classList.add("is-visible");
     const action = view.result.querySelector(".vote__continue");
     if (action) {
       action.focus();
@@ -329,6 +328,7 @@
     });
     session.view.cast.disabled = true;
     session.view.cast.textContent = "已表决";
+    shared.hideSkip();
     renderResult(session);
   }
 
@@ -352,19 +352,6 @@
   }
 
   /* ---------- 键盘 ---------- */
-
-  function isTypingTarget(node) {
-    const tag = node && node.tagName;
-    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
-  }
-
-  function skipMechanism(event) {
-    const skip = document.querySelector(".interaction__skip");
-    if (skip) {
-      skip.click();
-      event.preventDefault();
-    }
-  }
 
   function handleEnter(session, event) {
     if (event.target && event.target.tagName === "BUTTON") {
@@ -395,7 +382,12 @@
       } else if (event.key === "Enter") {
         handleEnter(session, event);
       } else if (event.key === "Escape") {
-        skipMechanism(event);
+        if (session.result) {
+          settle(session);
+          event.preventDefault();
+        } else {
+          skipMechanism(event);
+        }
       }
     };
     session.detachKeyboard = function () {

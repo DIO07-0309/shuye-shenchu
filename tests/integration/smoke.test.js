@@ -758,6 +758,24 @@
     });
   });
 
+  SY.tests.suite("v2 天平：定格后 Esc 收下结果而不是跳过", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        enterIliadInteraction();
+        pressKey("1");
+        pressKey("2");
+        requireNode(".balance__continue", "定格后应有收下判词的按钮");
+        SY.tests.equal(query(".interaction__skip").hidden, true, "定格后收起跳过按钮");
+        pressKey("Escape");
+        requireNode(".dialogue-round", "Esc 收下结果后进入第一轮辩经");
+        SY.tests.equal(SY.state.current().marks.tragedy, 1, "悲剧印记只结算一次");
+        SY.tests.equal(SY.state.current().marks.beauty, 1, "审美印记只结算一次");
+        SY.tests.assert(SY.gates.record(SY.state.current(), "iliad").interaction,
+          "Esc 收下结果也写入门记录");
+      });
+    });
+  });
+
   SY.tests.suite("v2 天平：进行到一半刷新不重复结算", function () {
     withMemoryStorage(function () {
       withFreshState(function () {
@@ -899,6 +917,28 @@
           "跳过不写通过旗帜");
         SY.tests.equal(SY.state.current().flags["milos-spared"], undefined,
           "跳过不写否决旗帜");
+      });
+    });
+  });
+
+  SY.tests.suite("v2 投票：表决后 Esc 收下结果而不是跳过", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        enterThucydidesInteraction();
+        pressKey("1");
+        pressKey("Enter");
+        requireNode(".vote__continue", "表决后应有收下结果的按钮");
+        SY.tests.equal(query(".interaction__skip").hidden, true, "表决后收起跳过按钮");
+        pressKey("Escape");
+        requireNode(".dialogue-round", "Esc 收下结果后进入第一轮辩经");
+        const outcome = expectedOutcome(thucydidesData(), 0);
+        Object.keys(outcome.marks || {}).forEach(function (markId) {
+          SY.tests.equal(SY.state.current().marks[markId], outcome.marks[markId],
+            "印记只结算一次：" + markId);
+        });
+        SY.tests.equal(SY.state.current().flags[outcome.flag], true, "结果旗帜写入");
+        SY.tests.assert(SY.gates.record(SY.state.current(), "thucydides").interaction,
+          "Esc 收下结果也写入门记录");
       });
     });
   });
@@ -1096,6 +1136,79 @@
       window.matchMedia = previousMatchMedia;
     }
   });
+
+  SY.tests.suite("v2 戏中戏：上演后刷新不重复结算", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        const gate = SY.gateById("hamlet");
+        const scene = hamletStageData().scenes[0];
+        let finished = 0;
+        const next = function () {
+          finished += 1;
+        };
+        SY.screens.interaction.render(gate, next);
+        requireNode(".stage", "首次渲染戏中戏");
+        document.querySelectorAll(".stage-scene")[0].click();
+        const settledMarks = JSON.stringify(SY.state.current().marks);
+        SY.tests.equal(SY.state.current().flags[scene.flag], true, "上演即结算旗帜");
+        SY.tests.equal(finished, 0, "未收下结果前不继续");
+
+        SY.screens.interaction.render(gate, next);
+        SY.tests.equal(finished, 1, "已结算后刷新直接继续");
+        SY.tests.equal(JSON.stringify(SY.state.current().marks), settledMarks,
+          "刷新不重复结算印记");
+
+        SY.screens.interaction.render(gate, next);
+        SY.tests.equal(finished, 2, "再进入直接继续");
+        SY.tests.equal(JSON.stringify(SY.state.current().marks), settledMarks,
+          "再进入不重复结算");
+      });
+    });
+  });
+
+  SY.tests.suite("v2 戏中戏：存档不可用时仍能结算", function () {
+    const previousStorage = SY.storage;
+    SY.storage = {
+      read: function () {
+        return null;
+      },
+      write: function () {
+        throw new Error("存储不可用");
+      },
+    };
+    try {
+      withFreshState(function () {
+        enterHamletInteraction();
+        pressKey("1");
+        requireNode(".stage__continue", "应有收下结果的按钮").click();
+        requireNode(".dialogue-round", "存档失败不阻止流程");
+        SY.tests.assert(SY.gates.record(SY.state.current(), "hamlet").interaction,
+          "内存中的机制记录仍然生效");
+      });
+    } finally {
+      SY.storage = previousStorage;
+    }
+  });
+
+  SY.tests.suite("v2 戏中戏：数据缺字段时直接放行", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        const gate = SY.gateById("hamlet");
+        const previousInteraction = gate.interaction;
+        let finished = 0;
+        try {
+          gate.interaction = { type: "stage", title: "残缺的戏单" };
+          SY.screens.interaction.render(gate, function () {
+            finished += 1;
+          });
+        } finally {
+          gate.interaction = previousInteraction;
+        }
+        SY.tests.equal(finished, 1, "缺戏单时直接继续");
+        SY.tests.equal(query(".stage"), null, "不渲染残缺的机制");
+      });
+    });
+  });
   /* ---------- v2 机制：怀疑之树 ---------- */
 
   function enterDescartesInteraction() {
@@ -1179,6 +1292,24 @@
         SY.tests.equal(SY.gates.record(SY.state.current(), "descartes").interaction, null,
           "跳过不写机制记录");
         SY.tests.equal(SY.state.current().marks.reason, 0, "跳过不结算印记");
+      });
+    });
+  });
+
+  SY.tests.suite("v2 怀疑之树：可继续后 Esc 收下结果而不是跳过", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        enterDescartesInteraction();
+        pressKey("1");
+        pressKey("2");
+        pressKey("3");
+        requireNode(".doubt-tree__continue", "划够三条后应有继续按钮");
+        SY.tests.equal(query(".interaction__skip").hidden, true, "可继续后收起跳过按钮");
+        pressKey("Escape");
+        requireNode(".dialogue-round", "Esc 收下结果后进入第一轮辩经");
+        SY.tests.equal(SY.state.current().marks.reason, 3, "理性印记只结算一次");
+        SY.tests.assert(SY.gates.record(SY.state.current(), "descartes").interaction,
+          "Esc 收下结果也写入门记录");
       });
     });
   });
@@ -1812,6 +1943,14 @@
         placeGarden(data.elements[0].id, data.slots[1].id);
         SY.tests.equal(query('.garden-plot[data-slot-id="' + data.slots[0].id + '"] ' +
           ".garden-plot__element").textContent, "空地", "换位置后旧位置空出");
+        SY.tests.assert(query(".garden__hint").textContent.indexOf("放进") !== -1,
+          "放置后提示去向");
+        requireNode('.garden-plot[data-slot-id="' + data.slots[1].id + '"]',
+          "花园里应有位置").click();
+        SY.tests.equal(query('.garden-plot[data-slot-id="' + data.slots[1].id + '"] ' +
+          ".garden-plot__element").textContent, "空地", "空选择时再点位置会清空");
+        SY.tests.assert(query(".garden__hint").textContent.indexOf("收起") !== -1,
+          "清空后说明发生了什么");
         requireNode(".interaction__skip", "机制应可跳过").click();
       });
     });

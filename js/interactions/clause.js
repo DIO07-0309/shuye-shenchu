@@ -8,11 +8,15 @@
 
   const SY = (window.SY = window.SY || {});
   const dom = SY.dom;
-  const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+  const shared = SY.interactionShared;
+  const prefersReducedMotion = shared.prefersReducedMotion;
+  const isTypingTarget = shared.isTypingTarget;
+  const skipMechanism = shared.skipMechanism;
   const PART_ORDER = ["subject", "predicate", "proviso"];
   const PART_LABELS = { subject: "谁在立法", predicate: "立什么法", proviso: "但书" };
   const MOCK_THRESHOLD = 50;
   const PLACEHOLDER = "……";
+  const FLAGS = { affirmed: "clause-affirmed", contested: "clause-contested" };
 
   /* ---------- 纯计算 ---------- */
 
@@ -101,10 +105,6 @@
   }
 
   /* ---------- 渲染 ---------- */
-
-  function prefersReducedMotion() {
-    return Boolean(window.matchMedia && window.matchMedia(REDUCED_MOTION).matches);
-  }
 
   function buildArticle() {
     const section = dom.el("section", "clause__article");
@@ -217,24 +217,25 @@
 
   /* ---------- 实时预览 ---------- */
 
-  function reactionFor(score, complete) {
+  function reactionFor(percent, complete) {
     if (!complete) {
       return "三段都选齐，才看得出公意的成色。";
     }
-    return score < MOCK_THRESHOLD ? "这就是你的公意？" : "这一次，公意站在你这边。";
+    return percent < MOCK_THRESHOLD ? "这就是你的公意？" : "这一次，公意站在你这边。";
   }
 
   function updateSupport(session) {
     const score = supportScore(session.selection, session.data.support);
-    const complete = isComplete(session.selection, session.data.parts);
     const percent = Math.round(score);
+    const complete = isComplete(session.selection, session.data.parts);
     session.view.support.value.textContent = percent + "%";
     session.view.support.fill.style.width = percent + "%";
-    session.view.support.fill.setAttribute("data-low", score < MOCK_THRESHOLD ? "true" : "false");
+    session.view.support.fill.setAttribute("data-low",
+      percent < MOCK_THRESHOLD ? "true" : "false");
     session.view.support.meter.setAttribute("aria-valuenow", String(percent));
-    session.view.support.reaction.textContent = reactionFor(score, complete);
+    session.view.support.reaction.textContent = reactionFor(percent, complete);
     session.view.support.reaction.classList.toggle("is-mocking",
-      complete && score < MOCK_THRESHOLD);
+      complete && percent < MOCK_THRESHOLD);
     session.view.confirm.disabled = !complete || session.applied;
   }
 
@@ -260,17 +261,17 @@
 
   /* ---------- 落笔与结算 ---------- */
 
-  function outcomeFor(score) {
-    if (score < MOCK_THRESHOLD) {
+  function outcomeFor(percent) {
+    if (percent < MOCK_THRESHOLD) {
       return {
-        flag: "clause-contested",
+        flag: FLAGS.contested,
         marks: { contract: 1, critique: 1 },
         title: "公意未成",
         line: "卢梭把草案推回来：这段话听着像法律，可它保护的是谁？",
       };
     }
     return {
-      flag: "clause-affirmed",
+      flag: FLAGS.affirmed,
       marks: { contract: 2 },
       title: "公意初成",
       line: "卢梭在页边画了一个记号：一部法律，至少要先经得起公共的追问。",
@@ -283,7 +284,7 @@
       flags: [session.outcome.flag],
       summary: "起草法条：第 一 条「" +
         composeClause(session.selection, session.data.parts) + "」公意支持率 " +
-        Math.round(session.score) + "%。",
+        session.percent + "%。",
     };
   }
 
@@ -291,15 +292,15 @@
     const outcome = session.outcome;
     const panel = session.view.result;
     panel.textContent = "";
+    panel.classList.add("is-visible");
     panel.appendChild(dom.el("p", "clause__result-kicker",
-      "落笔 · 公意支持率 " + Math.round(session.score) + "%"));
+      "落笔 · 公意支持率 " + session.percent + "%"));
     panel.appendChild(dom.el("p", "clause__result-title", outcome.title));
     panel.appendChild(dom.el("p", "clause__result-line", outcome.line));
     const proceed = dom.button("收下这条法条", "btn clause__continue", function () {
       settle(session);
     });
     panel.appendChild(proceed);
-    panel.classList.add("is-visible");
     proceed.focus();
   }
 
@@ -309,7 +310,8 @@
     }
     session.applied = true;
     session.score = supportScore(session.selection, session.data.support);
-    session.outcome = outcomeFor(session.score);
+    session.percent = Math.round(session.score);
+    session.outcome = outcomeFor(session.percent);
     optionButtons(session.view).forEach(function (button) {
       button.disabled = true;
     });
@@ -342,19 +344,6 @@
     session.view.confirm.addEventListener("click", function () {
       confirmClause(session);
     });
-  }
-
-  function isTypingTarget(node) {
-    const tag = node && node.tagName;
-    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
-  }
-
-  function skipMechanism(event) {
-    const skip = document.querySelector(".interaction__skip");
-    if (skip) {
-      skip.click();
-      event.preventDefault();
-    }
   }
 
   function handleNumber(session, event) {
@@ -427,6 +416,7 @@
       applied: false,
       settled: false,
       score: 0,
+      percent: 0,
       outcome: null,
       detachKeyboard: function () {},
     };
@@ -439,5 +429,6 @@
 
   SY.interactions.supportScore = supportScore;
   SY.interactions.composeClause = composeClause;
+  SY.interactions.clauseFlags = FLAGS;
   SY.interactions.register("clause", { render: render });
 })();

@@ -8,7 +8,10 @@
 
   const SY = (window.SY = window.SY || {});
   const dom = SY.dom;
-  const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+  const shared = SY.interactionShared;
+  const prefersReducedMotion = shared.prefersReducedMotion;
+  const isTypingTarget = shared.isTypingTarget;
+  const skipMechanism = shared.skipMechanism;
 
   /* ---------- 数据校验 ---------- */
 
@@ -44,10 +47,6 @@
   }
 
   /* ---------- 渲染 ---------- */
-
-  function prefersReducedMotion() {
-    return Boolean(window.matchMedia && window.matchMedia(REDUCED_MOTION).matches);
-  }
 
   function toChineseIndex(index) {
     return ["一", "二", "三", "四", "五", "六"][index] || String(index + 1);
@@ -127,6 +126,7 @@
 
   function showResult(session, scene) {
     const result = session.view.result;
+    result.classList.add("is-visible");
     result.appendChild(dom.el("p", "stage__result-kicker", "戏毕 · 幕落"));
     result.appendChild(dom.el("p", "stage__reaction", scene.reaction));
     const hint = marksHint(scene.marks);
@@ -136,7 +136,6 @@
     result.appendChild(dom.button("收下这场戏 · 继续", "btn stage__continue", function () {
       finish(session);
     }));
-    result.classList.add("is-visible");
     const action = result.querySelector(".stage__continue");
     if (action) {
       action.focus();
@@ -174,19 +173,6 @@
   }
 
   /* ---------- 键盘 ---------- */
-
-  function isTypingTarget(node) {
-    const tag = node && node.tagName;
-    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
-  }
-
-  function skipMechanism(event) {
-    const skip = document.querySelector(".interaction__skip");
-    if (skip) {
-      skip.click();
-      event.preventDefault();
-    }
-  }
 
   function bindKeyboard(session) {
     const handler = function (event) {

@@ -215,7 +215,7 @@
   });
 
   /* 机制写出的结果旗帜。balance / doubt-tree / excavate 只结算印记；
-     clause 与 garden 的旗帜写死在各自的机制实现里。 */
+     clause 与 garden 的旗帜从机制导出的常量取得，改名不会悄悄漏检。 */
   function interactionFlags(data) {
     if (data.type === "vote") {
       return ["pass", "reject"].map(function (key) { return data.outcomes[key].flag; });
@@ -224,10 +224,12 @@
       return data.scenes.map(function (scene) { return scene.flag; });
     }
     if (data.type === "clause") {
-      return ["clause-affirmed", "clause-contested"];
+      const flags = SY.interactions.clauseFlags;
+      return [flags.affirmed, flags.contested];
     }
     if (data.type === "garden") {
-      return ["garden-harmony", "garden-discord"];
+      const flags = SY.interactions.gardenFlags;
+      return [flags.harmony, flags.discord];
     }
     return [];
   }

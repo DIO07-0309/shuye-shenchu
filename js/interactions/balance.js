@@ -8,8 +8,11 @@
 
   const SY = (window.SY = window.SY || {});
   const dom = SY.dom;
+  const shared = SY.interactionShared;
+  const prefersReducedMotion = shared.prefersReducedMotion;
+  const isTypingTarget = shared.isTypingTarget;
+  const skipMechanism = shared.skipMechanism;
   const HEFT = 18;
-  const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
   const SCALE_MARKUP = [
     '<svg class="balance__scale" viewBox="0 0 320 200" role="img" aria-label="命运天平">',
@@ -49,7 +52,10 @@
   function dominantOf(totals, weights) {
     let dominant = "";
     let heaviest = 0;
-    weights.forEach(function (weight) {
+    (Array.isArray(weights) ? weights : []).forEach(function (weight) {
+      if (!weight || typeof weight.id !== "string") {
+        return;
+      }
       const pull = totals[weight.id] || 0;
       if (pull > heaviest) {
         dominant = weight.id;
@@ -78,8 +84,8 @@
   }
 
   function weightById(weights, id) {
-    return weights.find(function (weight) {
-      return weight.id === id;
+    return (Array.isArray(weights) ? weights : []).find(function (weight) {
+      return Boolean(weight) && weight.id === id;
     }) || null;
   }
 
@@ -131,10 +137,6 @@
   }
 
   /* ---------- 渲染 ---------- */
-
-  function prefersReducedMotion() {
-    return Boolean(window.matchMedia && window.matchMedia(REDUCED_MOTION).matches);
-  }
 
   function buildScale() {
     const stage = dom.el("div", "balance__stage");
@@ -241,7 +243,12 @@
       const weight = weightById(session.data.weights, id);
       return weight ? weight.label || weight.id : id;
     });
-    return labels.length ? "命运天平：" + labels.join("与") : session.data.summary;
+    if (!session.data.summary) {
+      return labels.length ? "命运天平：" + labels.join("与") : "";
+    }
+    return labels.length
+      ? session.data.summary + "（" + labels.join("、") + "）"
+      : session.data.summary;
   }
 
   function settle(session) {
@@ -268,13 +275,17 @@
   function freeze(session, tilt) {
     session.frozen = true;
     updateTurn(session);
+    weightButtons(session.view).forEach(function (button) {
+      button.disabled = true;
+    });
+    shared.hideSkip();
     const result = session.view.result;
+    result.classList.add("is-visible");
     result.appendChild(dom.el("p", "balance__reaction",
       session.data.reactions[tilt.dominant] || "天平沉默，阿喀琉斯也沉默。"));
     result.appendChild(dom.el("p", "balance__result-marks",
       "天平记下的印记：" + (marksHint(sumMarks(session.placed, session.data.weights)) || "无")));
     result.appendChild(buildSettleAction(session));
-    result.classList.add("is-visible");
     const action = result.querySelector(".balance__continue");
     if (action) {
       action.focus();
@@ -282,19 +293,6 @@
   }
 
   /* ---------- 键盘 ---------- */
-
-  function isTypingTarget(node) {
-    const tag = node && node.tagName;
-    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
-  }
-
-  function skipMechanism(event) {
-    const skip = document.querySelector(".interaction__skip");
-    if (skip) {
-      skip.click();
-      event.preventDefault();
-    }
-  }
 
   function bindKeyboard(session) {
     const handler = function (event) {
@@ -313,7 +311,12 @@
           event.preventDefault();
         }
       } else if (event.key === "Escape") {
-        skipMechanism(event);
+        if (session.frozen) {
+          settle(session);
+          event.preventDefault();
+        } else {
+          skipMechanism(event);
+        }
       }
     };
     const detach = function () {

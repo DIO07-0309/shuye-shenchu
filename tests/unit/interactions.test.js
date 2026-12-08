@@ -200,6 +200,9 @@
       "力矩超过极限时夹取到 18");
     SY.tests.equal(SY.interactions.balanceTilt(["ghost"], weights).angle, 0, "未知砝码不计入力矩");
     SY.tests.equal(SY.interactions.balanceTilt(["ghost"], weights).dominant, "", "未知砝码不主导");
+    SY.tests.equal(SY.interactions.balanceTilt(["honor"], [null]).angle, 0, "空砝码条目被忽略");
+    SY.tests.equal(SY.interactions.balanceTilt(["honor"], [null, weights[0]]).dominant, "honor",
+      "空条目不影响主导者");
     SY.tests.equal(SY.interactions.balanceTilt(["honor", "life"], weights).dominant, "honor",
       "力矩相同时按砝码次序取先者");
     SY.tests.equal(SY.interactions.balanceTilt(["life"], weights).angle, 18, "第二枚压右盘");

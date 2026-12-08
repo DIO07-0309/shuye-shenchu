@@ -8,7 +8,10 @@
 
   const SY = (window.SY = window.SY || {});
   const dom = SY.dom;
-  const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+  const shared = SY.interactionShared;
+  const prefersReducedMotion = shared.prefersReducedMotion;
+  const isTypingTarget = shared.isTypingTarget;
+  const skipMechanism = shared.skipMechanism;
   const CONTINUE_THRESHOLD = 3;
 
   /* ---------- 纯计算 ---------- */
@@ -110,10 +113,6 @@
   }
 
   /* ---------- 渲染 ---------- */
-
-  function prefersReducedMotion() {
-    return Boolean(window.matchMedia && window.matchMedia(REDUCED_MOTION).matches);
-  }
 
   function toChineseIndex(index) {
     return ["一", "二", "三", "四", "五", "六"][index] || String(index + 1);
@@ -219,6 +218,9 @@
     const allowed = doubtCanContinue(session.data.branches, session.struck);
     const wasHidden = session.view.proceed.hidden;
     session.view.proceed.hidden = !allowed;
+    if (allowed) {
+      shared.hideSkip();
+    }
     if (allowed && wasHidden) {
       session.view.proceed.focus();
     }
@@ -314,19 +316,6 @@
     });
   }
 
-  function isTypingTarget(node) {
-    const tag = node && node.tagName;
-    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
-  }
-
-  function skipMechanism(event) {
-    const skip = document.querySelector(".interaction__skip");
-    if (skip) {
-      skip.click();
-      event.preventDefault();
-    }
-  }
-
   function handleNumberKey(session, event) {
     const entry = session.view.entries[Number(event.key) - 1];
     if (entry && !entry.button.disabled) {
@@ -348,7 +337,12 @@
       if (/^[1-9]$/.test(event.key)) {
         handleNumberKey(session, event);
       } else if (event.key === "Escape") {
-        skipMechanism(event);
+        if (doubtCanContinue(session.data.branches, session.struck)) {
+          settle(session);
+          event.preventDefault();
+        } else {
+          skipMechanism(event);
+        }
       }
     };
     session.detachKeyboard = function () {

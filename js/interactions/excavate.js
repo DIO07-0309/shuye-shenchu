@@ -8,7 +8,10 @@
 
   const SY = (window.SY = window.SY || {});
   const dom = SY.dom;
-  const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+  const shared = SY.interactionShared;
+  const prefersReducedMotion = shared.prefersReducedMotion;
+  const isTypingTarget = shared.isTypingTarget;
+  const skipMechanism = shared.skipMechanism;
   const KEEP = "keep";
   const BURY = "bury";
   const ORDINALS = ["一", "二", "三", "四", "五", "六"];
@@ -17,7 +20,7 @@
 
   /* 有效土层：有 id，且同一个 id 只取第一次出现。 */
   function validLayers(layers) {
-    const seen = {};
+    const seen = Object.create(null);
     return (Array.isArray(layers) ? layers : []).filter(function (layer) {
       if (!layer || typeof layer.id !== "string" || !layer.id) {
         return false;
@@ -110,7 +113,7 @@
     if (!raw || !Array.isArray(raw.layers) || !raw.layers.length) {
       return null;
     }
-    const seen = {};
+    const seen = Object.create(null);
     const layers = [];
     for (let index = 0; index < raw.layers.length; index += 1) {
       const layer = normalizeLayer(raw.layers[index], seen);
@@ -123,10 +126,6 @@
   }
 
   /* ---------- 渲染 ---------- */
-
-  function prefersReducedMotion() {
-    return Boolean(window.matchMedia && window.matchMedia(REDUCED_MOTION).matches);
-  }
 
   function actionButton(label, className) {
     const button = dom.el("button", className, label);
@@ -360,19 +359,6 @@
         choose(session, index, BURY);
       });
     });
-  }
-
-  function isTypingTarget(node) {
-    const tag = node && node.tagName;
-    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
-  }
-
-  function skipMechanism(event) {
-    const skip = document.querySelector(".interaction__skip");
-    if (skip) {
-      skip.click();
-      event.preventDefault();
-    }
   }
 
   function visibleActions(session) {

@@ -64,6 +64,7 @@
     try {
       spec.render(mount, context, done);
     } catch (error) {
+      console.error(error);
       done();
     }
   }

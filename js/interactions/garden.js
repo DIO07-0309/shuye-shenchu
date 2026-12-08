@@ -8,9 +8,13 @@
 
   const SY = (window.SY = window.SY || {});
   const dom = SY.dom;
-  const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+  const shared = SY.interactionShared;
+  const prefersReducedMotion = shared.prefersReducedMotion;
+  const isTypingTarget = shared.isTypingTarget;
+  const skipMechanism = shared.skipMechanism;
   const THRESHOLD = 70;
   const EMPTY = "空地";
+  const FLAGS = { harmony: "garden-harmony", discord: "garden-discord" };
 
   /* ---------- 纯计算 ---------- */
 
@@ -120,10 +124,6 @@
 
   /* ---------- 渲染 ---------- */
 
-  function prefersReducedMotion() {
-    return Boolean(window.matchMedia && window.matchMedia(REDUCED_MOTION).matches);
-  }
-
   function actionButton(className) {
     const button = dom.el("button", className);
     button.type = "button";
@@ -174,6 +174,8 @@
     tray.setAttribute("role", "group");
     tray.setAttribute("aria-label", "待布置的花木");
     const meter = buildMeter();
+    const hint = dom.el("p", "garden__hint");
+    hint.setAttribute("aria-live", "polite");
     const actions = dom.el("div", "garden__actions");
     const confirm = dom.el("button", "btn garden__confirm", "确认这座花园");
     confirm.type = "button";
@@ -184,12 +186,21 @@
     root.appendChild(scene);
     root.appendChild(tray);
     root.appendChild(meter.wrap);
+    root.appendChild(hint);
     root.appendChild(dom.el("p", "garden__keyhint",
       "数字键：1–3 选花木，4–6 选位置；Enter 确认，Esc 略过。"));
     root.appendChild(actions);
     root.appendChild(result);
     container.appendChild(root);
-    return { root: root, scene: scene, tray: tray, meter: meter, confirm: confirm, result: result };
+    return {
+      root: root,
+      scene: scene,
+      tray: tray,
+      meter: meter,
+      hint: hint,
+      confirm: confirm,
+      result: result,
+    };
   }
 
   /* ---------- 状态刷新 ---------- */
@@ -198,6 +209,11 @@
     return session.elements.filter(function (entry) {
       return entry.element.id === id;
     })[0] || null;
+  }
+
+  function elementLabel(session, id) {
+    const entry = elementEntry(session, id);
+    return entry ? entry.element.label : id;
   }
 
   function plotEntry(session, slotId) {
@@ -275,6 +291,9 @@
       return;
     }
     session.selected = session.selected === elementId ? "" : elementId;
+    session.view.hint.textContent = session.selected
+      ? "已选「" + elementLabel(session, session.selected) + "」：点一个位置放下。"
+      : "";
     refresh(session);
   }
 
@@ -284,8 +303,13 @@
       return;
     }
     if (!session.selected) {
+      const removed = session.placement[slotId];
       session.placement[slotId] = null;
       refresh(session);
+      session.view.hint.textContent = removed
+        ? "已从「" + plotLabel(session, slotId) + "」收起「" +
+          elementLabel(session, removed) + "」。"
+        : "先在花木中选一件，再点位置。";
       return;
     }
     const elementId = session.selected;
@@ -296,6 +320,8 @@
     });
     session.placement[slotId] = elementId;
     session.selected = "";
+    session.view.hint.textContent =
+      "已把「" + elementLabel(session, elementId) + "」放进「" + plotLabel(session, slotId) + "」。";
     refresh(session);
   }
 
@@ -305,7 +331,7 @@
     if (score >= THRESHOLD) {
       return {
         passed: true,
-        flag: "garden-harmony",
+        flag: FLAGS.harmony,
         marks: { beauty: 1 },
         title: "席勒的赞许",
         line: "席勒在你身后看了很久，才说：「这就是我说的游戏：不是消遣，" +
@@ -314,7 +340,7 @@
     }
     return {
       passed: false,
-      flag: "garden-discord",
+      flag: FLAGS.discord,
       marks: {},
       title: "席勒的安慰",
       line: "席勒没有责备你。他把灯挪了挪，说：「不和谐也是一种布置，" +
@@ -335,6 +361,7 @@
     const outcome = session.outcome;
     const panel = session.view.result;
     panel.textContent = "";
+    panel.classList.add("is-visible");
     panel.appendChild(dom.el("p", "garden__result-kicker",
       "花园 · 和谐度 " + Math.round(session.score)));
     panel.appendChild(dom.el("p", "garden__result-title", outcome.title));
@@ -346,7 +373,6 @@
       settle(session);
     });
     panel.appendChild(proceed);
-    panel.classList.add("is-visible");
     proceed.focus();
   }
 
@@ -404,19 +430,6 @@
       return plot.button;
     });
     return elements.concat(plots);
-  }
-
-  function isTypingTarget(node) {
-    const tag = node && node.tagName;
-    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
-  }
-
-  function skipMechanism(event) {
-    const skip = document.querySelector(".interaction__skip");
-    if (skip) {
-      skip.click();
-      event.preventDefault();
-    }
   }
 
   function handleNumber(session, event) {
@@ -513,5 +526,6 @@
   }
 
   SY.interactions.harmonyScore = harmonyScore;
+  SY.interactions.gardenFlags = FLAGS;
   SY.interactions.register("garden", { render: render });
 })();
