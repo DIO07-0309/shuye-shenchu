@@ -29,6 +29,7 @@
   /* ---------- 门内：场景 ---------- */
 
   function renderGateIntro(gate, done) {
+    const record = SY.gates.record(SY.state.current(), gate.id);
     const wrap = dom.el("div", "gate-screen");
     wrap.appendChild(renderPlate(gate));
     wrap.appendChild(renderScene(gate));
@@ -40,10 +41,15 @@
       intro.appendChild(renderQuote(gate.epigraph));
     }
 
+    /* 已完成的机制只读显示结果，重进时不再计分。 */
+    if (record.interaction && record.interaction.summary) {
+      intro.appendChild(dom.el("p", "topics__note gate-intro__interaction",
+        "门内机制 · " + record.interaction.summary));
+    }
+
     if (done) {
       intro.appendChild(dom.button("此门已过 · 回到门录", "btn", goMap));
     } else {
-      const record = SY.gates.record(SY.state.current(), gate.id);
       intro.appendChild(dom.button(record.round > 0 ? "继续辩经" : "入内辩经", "btn",
         function () { enterGate(gate); }));
     }
@@ -52,14 +58,23 @@
     dom.show(wrap);
   }
 
-  /* 第一轮之前先给玩家时辰提问；已在辩经途中则直接续上。 */
+  /* 第一轮之前先给玩家时辰提问，再进机制；已在辩经途中则直接续上。 */
   function enterGate(gate) {
     const record = SY.gates.record(SY.state.current(), gate.id);
-    if (record.round > 0 || !hasTopics(gate)) {
+    if (record.round > 0) {
       renderRound(gate);
-    } else {
+    } else if (hasTopics(gate)) {
       renderTopics(gate);
+    } else {
+      enterInteraction(gate);
     }
+  }
+
+  /* 机制插在话题之后、第一轮之前；没有机制或已完成时调度器直接放行。 */
+  function enterInteraction(gate) {
+    SY.screens.interaction.render(gate, function () {
+      renderRound(gate);
+    });
   }
 
   function hasTopics(gate) {
@@ -145,7 +160,7 @@
   function renderTopicsActions(gate) {
     const actions = dom.el("div", "topics__actions");
     actions.appendChild(dom.button("入席辩经", "btn topics__proceed", function () {
-      renderRound(gate);
+      enterInteraction(gate);
     }));
     return actions;
   }
@@ -168,7 +183,7 @@
       renderTopics(gate);
     }));
     actions.appendChild(dom.button("入席辩经", "btn topics__proceed", function () {
-      renderRound(gate);
+      enterInteraction(gate);
     }));
     card.appendChild(actions);
 
@@ -462,6 +477,6 @@
     });
   }
 
-  screens.gate = { render: render };
+  screens.gate = { render: render, renderPlate: renderPlate };
   SY.router.register("gate", screens.gate);
 })();

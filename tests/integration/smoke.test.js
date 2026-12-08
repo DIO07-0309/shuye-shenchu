@@ -467,4 +467,95 @@
       SY.storage = previousStorage;
     }
   });
+
+  /* ---------- v2 机制：门内调度与只结算一次 ---------- */
+
+  function withMemoryStorage(run) {
+    const previousStorage = SY.storage;
+    const memory = {};
+    SY.storage = {
+      read: function (key) {
+        return Object.prototype.hasOwnProperty.call(memory, key) ? memory[key] : null;
+      },
+      write: function (key, value) {
+        memory[key] = value;
+      },
+    };
+    try {
+      run();
+    } finally {
+      SY.storage = previousStorage;
+    }
+  }
+
+  function walkTopicsUntil(selector) {
+    let steps = 0;
+    while (!query(selector)) {
+      steps += 1;
+      SY.tests.assert(steps <= 30, "应走到「" + selector + "」");
+      advanceTopics();
+    }
+  }
+
+  SY.tests.suite("v2 机制：话题之后进入机制，完成后进入第一轮且只结算一次", function () {
+    const previousState = SY.state.current();
+    const iliad = SY.gateById("iliad");
+    const previousInteraction = iliad.interaction;
+
+    SY.interactions.register("smoke-probe", {
+      render: function (container, context, done) {
+        const finish = document.createElement("button");
+        finish.type = "button";
+        finish.className = "interaction-probe__finish";
+        finish.textContent = "收下机制的馈赠";
+        finish.addEventListener("click", function () {
+          context.apply({ marks: { reason: 1 }, summary: "冒烟机制已结算" });
+          done();
+        });
+        container.appendChild(finish);
+      },
+    });
+
+    withMemoryStorage(function () {
+      try {
+        SY.state.replace(SY.state.create());
+        iliad.interaction = {
+          type: "smoke-probe",
+          title: "试炼机制",
+          prompt: "试一试机制的外壳。",
+        };
+
+        SY.router.go("title");
+        clickTitleAction();
+        clickGateEntry();
+        clickIntroAction();
+
+        walkTopicsUntil(".interaction-screen");
+        requireNode(".interaction__skip", "机制外壳应有跳过按钮");
+        requireNode(".interaction-probe__finish", "机制应渲染自己的操作").click();
+
+        requireNode(".dialogue-round", "机制完成后应进入第一轮辩经");
+        const record = SY.gates.record(SY.state.current(), "iliad");
+        SY.tests.equal(record.interaction.summary, "冒烟机制已结算", "机制摘要写入记录");
+        SY.tests.equal(SY.state.current().marks.reason, 1, "机制印记结算一次");
+
+        /* 重进门内：机制不再渲染，也不再结算，只读显示已有结果。 */
+        SY.router.go("gate", { gateId: "iliad" });
+        SY.tests.assert(query(".gate-intro").textContent.indexOf("冒烟机制已结算") !== -1,
+          "重进时应只读显示机制结果");
+        requireNode(".gate-intro .btn", "重进应有继续按钮").click();
+        let replaySteps = 0;
+        while (!query(".dialogue-round")) {
+          replaySteps += 1;
+          SY.tests.assert(replaySteps <= 30, "重进后应回到第一轮");
+          SY.tests.equal(query(".interaction-screen"), null, "已完成的机制不应重新渲染");
+          advanceTopics();
+        }
+        SY.tests.equal(SY.state.current().marks.reason, 1, "重进不重复结算印记");
+      } finally {
+        iliad.interaction = previousInteraction;
+        SY.state.replace(previousState);
+      }
+    });
+  });
 })();

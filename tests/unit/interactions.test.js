@@ -1,0 +1,212 @@
+/* ============================================================
+   书页深处 · tests/unit/interactions.test.js
+   签名机制：注册表、门内调度、只结算一次、跳过与容错。
+   ============================================================ */
+(function () {
+  "use strict";
+
+  const SY = window.SY;
+
+  /* 机制结算会写入存档，测试期间换成内存存储，避免污染真实存档。 */
+  function withMemoryStorage(run) {
+    const previousStorage = SY.storage;
+    const memory = {};
+    SY.storage = {
+      read: function (key) {
+        return Object.prototype.hasOwnProperty.call(memory, key) ? memory[key] : null;
+      },
+      write: function (key, value) {
+        memory[key] = value;
+      },
+    };
+    try {
+      run();
+    } finally {
+      SY.storage = previousStorage;
+    }
+  }
+
+  /* 调度器读取当前状态；测试里换成一块干净的画布，结束后原样归还。 */
+  function withFreshState(run) {
+    const previous = SY.state.current();
+    const state = SY.state.create();
+    SY.state.replace(state);
+    try {
+      run(state);
+    } finally {
+      SY.state.replace(previous);
+    }
+  }
+
+  function probeGate(id, type) {
+    return {
+      id: id,
+      order: 1,
+      chapter: "试章",
+      book: "试书",
+      place: "试地",
+      interaction: { type: type, title: "试机制", prompt: "试提示" },
+    };
+  }
+
+  SY.tests.suite("机制注册表：登记、查询与未知类型", function () {
+    SY.tests.equal(SY.interactions.has("probe"), false, "未注册时不可查");
+    SY.interactions.register("probe", {
+      render: function (container, context, done) {
+        context.apply({ marks: { reason: 1 }, summary: "测试机制" });
+        done();
+      },
+    });
+    SY.tests.equal(SY.interactions.has("probe"), true, "注册后可查");
+    SY.tests.equal(typeof SY.interactions.get("probe").render, "function", "可取出渲染器");
+    SY.tests.equal(SY.interactions.get("missing"), null, "未登记的类型取出为空");
+    SY.tests.equal(SY.interactions.get("toString"), null, "注册表不继承原型链成员");
+    SY.interactions.register("probe-bad", {});
+    SY.tests.equal(SY.interactions.has("probe-bad"), false, "缺少渲染器的登记无效");
+  });
+
+  SY.tests.suite("机制调度：无数据、未登记或已完成时直接继续", function () {
+    withFreshState(function (state) {
+      let finished = 0;
+      const next = function () {
+        finished += 1;
+      };
+
+      SY.screens.interaction.render(null, next);
+      SY.tests.equal(finished, 1, "没有门时直接继续");
+
+      SY.screens.interaction.render({ id: "probe-none", order: 1 }, next);
+      SY.tests.equal(finished, 2, "没有机制数据时直接继续");
+
+      SY.screens.interaction.render(probeGate("probe-unknown", "never-registered"), next);
+      SY.tests.equal(finished, 3, "类型未登记时直接继续");
+
+      SY.interactions.register("probe-done-type", {
+        render: function () {
+          throw new Error("已完成的机制不应再次渲染");
+        },
+      });
+      SY.state.gateRecord("probe-done", state).interaction = {
+        type: "probe-done-type",
+        summary: "已经结算",
+        result: {},
+      };
+      SY.screens.interaction.render(probeGate("probe-done", "probe-done-type"), next);
+      SY.tests.equal(finished, 4, "已完成时直接继续");
+    });
+  });
+
+  SY.tests.suite("机制调度：结算印记、旗帜、关系并只结算一次", function () {
+    withMemoryStorage(function () {
+      withFreshState(function (state) {
+        let finished = 0;
+        SY.interactions.register("probe-settle", {
+          render: function (container, context, done) {
+            context.apply({
+              marks: { reason: 2 },
+              flags: ["probe-flag"],
+              bond: 1,
+              companion: -1,
+              summary: "第一次结算",
+            });
+            context.apply({ marks: { reason: 5 }, summary: "第二次结算" });
+            done();
+          },
+        });
+
+        const gate = probeGate("probe-settle-gate", "probe-settle");
+        SY.screens.interaction.render(gate, function () {
+          finished += 1;
+        });
+
+        SY.tests.equal(finished, 1, "机制完成后继续流程");
+        SY.tests.equal(state.marks.reason, 2, "只应用第一次结算");
+        SY.tests.equal(state.flags["probe-flag"], true, "旗帜写入状态");
+        SY.tests.equal(SY.state.gateRecord(gate.id, state).bond, 1, "门内关系写入");
+        SY.tests.equal(state.companion.bond, -1, "同伴关系写入");
+        const record = SY.state.gateRecord(gate.id, state).interaction;
+        SY.tests.equal(record.type, "probe-settle", "记录机制类型");
+        SY.tests.equal(record.summary, "第一次结算", "记录摘要");
+        SY.tests.equal(record.result.marks.reason, 2, "记录结算结果");
+      });
+    });
+  });
+
+  SY.tests.suite("机制调度：外壳完整，跳过不结算", function () {
+    withMemoryStorage(function () {
+      withFreshState(function (state) {
+        let finished = 0;
+        SY.interactions.register("probe-skip", {
+          render: function (container) {
+            container.appendChild(document.createTextNode("机制正文"));
+          },
+        });
+
+        const gate = probeGate("probe-skip-gate", "probe-skip");
+        SY.screens.interaction.render(gate, function () {
+          finished += 1;
+        });
+
+        SY.tests.assert(document.querySelector(".gate-plate"), "外壳应有门牌");
+        SY.tests.equal(document.querySelector(".interaction__title").textContent,
+          "试机制", "外壳标题来自机制数据");
+        SY.tests.assert(document.querySelector(".topics__hint"), "外壳应有提示");
+        const skip = document.querySelector(".interaction__skip");
+        SY.tests.assert(skip, "外壳应有跳过按钮");
+        skip.click();
+        SY.tests.equal(finished, 1, "跳过后继续流程");
+        SY.tests.equal(state.marks.reason, 0, "跳过不结算印记");
+        SY.tests.equal(SY.state.gateRecord(gate.id, state).interaction, null, "跳过不写记录");
+      });
+    });
+  });
+
+  SY.tests.suite("机制调度：渲染器出错时不锁住流程", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        let finished = 0;
+        SY.interactions.register("probe-broken", {
+          render: function () {
+            throw new Error("数据缺字段");
+          },
+        });
+        SY.screens.interaction.render(probeGate("probe-broken-gate", "probe-broken"),
+          function () {
+            finished += 1;
+          });
+        SY.tests.equal(finished, 1, "出错后仍然继续");
+      });
+    });
+  });
+
+  SY.tests.suite("机制调度：存档不可用时仍能结算", function () {
+    const previousStorage = SY.storage;
+    SY.storage = {
+      read: function () {
+        return null;
+      },
+      write: function () {
+        throw new Error("存储不可用");
+      },
+    };
+    try {
+      withFreshState(function (state) {
+        let finished = 0;
+        SY.interactions.register("probe-nosave", {
+          render: function (container, context, done) {
+            context.apply({ marks: { beauty: 1 }, summary: "无存档结算" });
+            done();
+          },
+        });
+        SY.screens.interaction.render(probeGate("probe-nosave-gate", "probe-nosave"),
+          function () {
+            finished += 1;
+          });
+        SY.tests.equal(finished, 1, "存档失败不阻止流程");
+        SY.tests.equal(state.marks.beauty, 1, "内存中的结算仍然生效");
+      });
+    } finally {
+      SY.storage = previousStorage;
+    }
+  });
+})();
