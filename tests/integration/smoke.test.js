@@ -971,4 +971,193 @@
       window.matchMedia = previousMatchMedia;
     }
   });
+  /* ---------- v2 机制：怀疑之树 ---------- */
+
+  function enterDescartesInteraction() {
+    SY.router.go("gate", { gateId: "descartes" });
+    requireNode(".gate-intro .btn", "门内引言应有继续按钮").click();
+    walkTopicsUntil(".interaction-screen");
+  }
+
+  function doubtTreeData() {
+    return SY.gateById("descartes").interaction;
+  }
+
+  function branchNode(id) {
+    return query('.doubt-branch[data-branch-id="' + id + '"]');
+  }
+
+  SY.tests.suite("v2 怀疑之树：逐条划去，我思不灭并发光，结算一次", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        enterDescartesInteraction();
+        const data = doubtTreeData();
+        requireNode(".doubt-tree", "怀疑之树应渲染");
+        SY.tests.equal(document.querySelectorAll(".doubt-branch__button").length,
+          data.branches.length, "枝条全部到场");
+
+        const proceed = requireNode(".doubt-tree__continue", "应有继续按钮");
+        SY.tests.equal(proceed.hidden, true, "未划够三条时继续按钮隐藏");
+
+        pressKey("1");
+        pressKey("2");
+        SY.tests.equal(proceed.hidden, true, "划掉两条还不够");
+        SY.tests.assert(branchNode("senses").classList.contains("is-struck"), "第一条已划去");
+        SY.tests.equal(branchNode("senses").querySelector(".doubt-branch__detail").hidden,
+          false, "划去后显示正文");
+        SY.tests.equal(branchNode("senses").querySelector(".doubt-branch__button").disabled,
+          true, "划去的枝条不可再划");
+
+        pressKey("3");
+        SY.tests.equal(proceed.hidden, false, "划掉三条后出现继续");
+        SY.tests.assert(branchNode("cogito").classList.contains("is-glowing"),
+          "只剩我思时它发光");
+
+        pressKey("4");
+        SY.tests.equal(branchNode("cogito").classList.contains("is-struck"), false,
+          "我思不可划");
+        SY.tests.equal(branchNode("cogito").querySelector(".doubt-branch__button").disabled,
+          false, "我思仍可阅读");
+        SY.tests.equal(branchNode("cogito").querySelector(".doubt-branch__detail").hidden,
+          false, "我思展开自己的正文");
+
+        SY.tests.equal(SY.gates.record(SY.state.current(), "descartes").interaction, null,
+          "确认之前不结算");
+        proceed.click();
+        requireNode(".dialogue-round", "结算后进入第一轮辩经");
+
+        const expected = data.branches.reduce(function (totals, branch) {
+          Object.keys(branch.marks || {}).forEach(function (markId) {
+            totals[markId] = (totals[markId] || 0) + branch.marks[markId];
+          });
+          return totals;
+        }, {});
+        Object.keys(expected).forEach(function (markId) {
+          SY.tests.equal(SY.state.current().marks[markId], expected[markId],
+            "枝条印记写入：" + markId);
+        });
+        const record = SY.gates.record(SY.state.current(), "descartes").interaction;
+        SY.tests.assert(record, "机制写入门记录");
+        SY.tests.equal(record.type, "doubt-tree", "记录机制类型");
+        SY.tests.assert(record.summary.indexOf("我思") !== -1, "摘要收束于我思");
+      });
+    });
+  });
+
+  SY.tests.suite("v2 怀疑之树：略过此节不结算", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        enterDescartesInteraction();
+        pressKey("1");
+        requireNode(".interaction__skip", "机制应可跳过").click();
+        requireNode(".dialogue-round", "跳过后进入第一轮");
+        SY.tests.equal(SY.gates.record(SY.state.current(), "descartes").interaction, null,
+          "跳过不写机制记录");
+        SY.tests.equal(SY.state.current().marks.reason, 0, "跳过不结算印记");
+      });
+    });
+  });
+
+  SY.tests.suite("v2 怀疑之树：进行到一半刷新不重复结算", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        const gate = SY.gateById("descartes");
+        let finished = 0;
+        const next = function () {
+          finished += 1;
+        };
+        SY.screens.interaction.render(gate, next);
+        requireNode(".doubt-tree", "首次渲染怀疑之树");
+        pressKey("1");
+        pressKey("2");
+
+        /* 刷新：机制没有记录，重新渲染；此前的划痕不计分。 */
+        SY.screens.interaction.render(gate, next);
+        requireNode(".doubt-tree", "刷新后重新渲染怀疑之树");
+        SY.tests.equal(query(".doubt-tree__continue").hidden, true, "刷新后重新计数");
+        pressKey("1");
+        pressKey("2");
+        pressKey("3");
+        requireNode(".doubt-tree__continue", "应有继续按钮").click();
+        SY.tests.equal(finished, 1, "结算后继续一次");
+        SY.tests.equal(SY.state.current().marks.reason, 3, "只结算一次");
+
+        SY.screens.interaction.render(gate, next);
+        SY.tests.equal(finished, 2, "已完成后直接继续");
+        SY.tests.equal(SY.state.current().marks.reason, 3, "再进入不重复结算");
+      });
+    });
+  });
+
+  SY.tests.suite("v2 怀疑之树：减少动态时墨线一步到位", function () {
+    const previousMatchMedia = window.matchMedia;
+    window.matchMedia = function (query) {
+      return { matches: query.indexOf("prefers-reduced-motion") !== -1, media: query };
+    };
+    try {
+      withMemoryStorage(function () {
+        withFreshState(function () {
+          let entered = false;
+          SY.screens.interaction.render(SY.gateById("descartes"), function () {
+            entered = true;
+          });
+          requireNode(".doubt-tree", "机制应渲染");
+          SY.tests.assert(query(".doubt-tree--instant"), "减少动态时墨线不做过渡");
+          pressKey("1");
+          SY.tests.assert(branchNode("senses").classList.contains("is-struck"),
+            "墨线直接到位");
+          query(".interaction__skip").click();
+          SY.tests.equal(entered, true, "跳过后继续");
+        });
+      });
+    } finally {
+      window.matchMedia = previousMatchMedia;
+    }
+  });
+
+  SY.tests.suite("v2 怀疑之树：数据缺字段时直接放行", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        const gate = SY.gateById("descartes");
+        const previousInteraction = gate.interaction;
+        let finished = 0;
+        try {
+          gate.interaction = { type: "doubt-tree", title: "残缺的树" };
+          SY.screens.interaction.render(gate, function () {
+            finished += 1;
+          });
+        } finally {
+          gate.interaction = previousInteraction;
+        }
+        SY.tests.equal(finished, 1, "缺枝条时直接继续");
+        SY.tests.equal(query(".doubt-tree"), null, "不渲染残缺的机制");
+      });
+    });
+  });
+
+  SY.tests.suite("v2 怀疑之树：存档不可用时仍能结算", function () {
+    const previousStorage = SY.storage;
+    SY.storage = {
+      read: function () {
+        return null;
+      },
+      write: function () {
+        throw new Error("存储不可用");
+      },
+    };
+    try {
+      withFreshState(function () {
+        enterDescartesInteraction();
+        pressKey("1");
+        pressKey("2");
+        pressKey("3");
+        requireNode(".doubt-tree__continue", "应有继续按钮").click();
+        requireNode(".dialogue-round", "存档失败不阻止流程");
+        SY.tests.assert(SY.gates.record(SY.state.current(), "descartes").interaction,
+          "内存中的机制记录仍然生效");
+      });
+    } finally {
+      SY.storage = previousStorage;
+    }
+  });
 })();

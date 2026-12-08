@@ -74,6 +74,40 @@
         setsFlag: "knows-descartes-health",
       },
     ],
+    interaction: {
+      type: "doubt-tree",
+      title: "怀疑之树",
+      prompt: "逐条划去经不起怀疑的枝条；最后剩下的那一条，会自己发光。",
+      branches: [
+        {
+          id: "senses",
+          label: "感官",
+          detail: "远处的塔显得圆，走近却是方的；水中的筷子像是折断了。感官骗过我一次：「我在此地，穿着长袍，坐在火炉旁」——可我怎么知道，我不是在梦中？（《第一哲学沉思集》第一个沉思，大意）既然它能给假象，就不能作确定性的地基。",
+          strikeable: true,
+          marks: { reason: 1 },
+        },
+        {
+          id: "math",
+          label: "数学",
+          detail: "二加三等于五，醒着睡着都一样。可若有一个无比强大、无比狡猾的恶魔，专在我算得最清楚的地方欺骗我，连这一步也要先悬置。",
+          strikeable: true,
+          marks: { reason: 1 },
+        },
+        {
+          id: "god",
+          label: "上帝",
+          detail: "我心中有一个无限完满者的观念；一个有限的我，不可能凭自己造出它。但在证明他之前，这个观念也可能只是恶魔放进我心里的。先怀疑，再证明。",
+          strikeable: true,
+          marks: { reason: 1, critique: 1 },
+        },
+        {
+          id: "cogito",
+          label: "我思",
+          detail: "即使恶魔骗我，只要我在被欺骗，我就在思考；只要我在思考，我就存在。「我思故我在」——这一条，划不掉。（《第一哲学沉思集》第二个沉思，大意）",
+          strikeable: false,
+        },
+      ],
+    },
     rounds: [
       {
         speaker: "笛卡尔",

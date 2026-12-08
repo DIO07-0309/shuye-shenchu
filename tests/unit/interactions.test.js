@@ -280,6 +280,73 @@
       "两种结果写入不同旗帜");
   });
 
+  SY.tests.suite("怀疑之树：remaining 只留下未划掉的枝条", function () {
+    const branches = [
+      { id: "senses", label: "感官", strikeable: true },
+      { id: "math", label: "数学", strikeable: true },
+      { id: "cogito", label: "我思", strikeable: false },
+    ];
+    SY.tests.equal(SY.interactions.remaining(branches, ["senses"]).length, 2, "划掉一条");
+    SY.tests.equal(SY.interactions.remaining(branches, ["cogito"]).length, 3, "我思不可划");
+    SY.tests.equal(SY.interactions.remaining(branches, []).length, 3, "未划时全部留下");
+    SY.tests.equal(SY.interactions.remaining(branches, ["ghost"]).length, 3, "未知的枝条不生效");
+    SY.tests.equal(SY.interactions.remaining(branches, ["senses", "math"]).length, 1, "划掉两条");
+    SY.tests.equal(SY.interactions.remaining(branches, ["senses"])[0].label, "数学",
+      "保留标签与次序");
+    SY.tests.equal(SY.interactions.remaining(null, ["senses"]).length, 0, "空数据返回空表");
+    SY.tests.equal(SY.interactions.remaining(branches, null).length, 3, "缺省划痕视为未划");
+
+    const snapshot = JSON.stringify(branches);
+    SY.interactions.remaining(branches, ["senses"]);
+    SY.tests.equal(JSON.stringify(branches), snapshot, "纯函数不修改输入");
+  });
+
+  SY.tests.suite("怀疑之树：至少划掉三条可划枝条才可继续", function () {
+    const branches = [
+      { id: "senses", strikeable: true },
+      { id: "math", strikeable: true },
+      { id: "god", strikeable: true },
+      { id: "cogito", strikeable: false },
+    ];
+    SY.tests.equal(SY.interactions.doubtCanContinue(branches, []), false, "一条未划不能继续");
+    SY.tests.equal(SY.interactions.doubtCanContinue(branches, ["senses", "math"]), false,
+      "两条不够");
+    SY.tests.equal(SY.interactions.doubtCanContinue(branches, ["senses", "math", "cogito"]),
+      false, "我思不计入三条");
+    SY.tests.equal(SY.interactions.doubtCanContinue(branches, ["senses", "math", "god"]), true,
+      "三条可继续");
+
+    const two = [{ id: "a", strikeable: true }, { id: "b", strikeable: true }];
+    SY.tests.equal(SY.interactions.doubtCanContinue(two, ["a", "b"]), true,
+      "不足三条时划完所有可划枝条即可");
+    SY.tests.equal(SY.interactions.doubtCanContinue([{ id: "c", strikeable: false }], ["c"]),
+      false, "没有可划枝条时不可继续");
+    SY.tests.equal(SY.interactions.has("doubt-tree"), true, "怀疑之树已登记为机制");
+  });
+
+  SY.tests.suite("怀疑之树：笛卡尔门的机制数据完整", function () {
+    const gate = SY.gateById("descartes");
+    const data = gate && gate.interaction;
+    SY.tests.equal(data && data.type, "doubt-tree", "笛卡尔门配置怀疑之树");
+    SY.tests.assert(Array.isArray(data.branches) && data.branches.length >= 4, "至少四条枝条");
+    const ids = data.branches.map(function (branch) {
+      return branch.id;
+    });
+    SY.tests.equal(ids.filter(function (id, index) {
+      return ids.indexOf(id) === index;
+    }).length, ids.length, "枝条 id 不重复");
+    const cogito = data.branches.filter(function (branch) {
+      return branch.id === "cogito";
+    })[0];
+    SY.tests.assert(cogito && cogito.strikeable === false, "我思不可划");
+    SY.tests.assert(data.branches.filter(function (branch) {
+      return branch.strikeable;
+    }).length >= 3, "至少三条可划枝条");
+    data.branches.forEach(function (branch) {
+      SY.tests.assert(branch.label && branch.detail, "枝条「" + branch.id + "」有名称与正文");
+    });
+  });
+
   SY.tests.suite("机制调度：存档不可用时仍能结算", function () {
     const previousStorage = SY.storage;
     SY.storage = {
