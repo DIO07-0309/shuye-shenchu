@@ -625,6 +625,17 @@
     SY.tests.assert(Math.min.apply(null, harmonies) < 70, "存在和谐度不足的摆法");
   });
 
+  SY.tests.suite("机制调度：重进时摘要为空也标为已完成", function () {
+    withFreshState(function (state) {
+      const record = SY.state.gateRecord("iliad", state);
+      record.interaction = { type: "balance", summary: "", result: {} };
+      SY.router.go("gate", { gateId: "iliad" });
+      const note = document.querySelector(".gate-intro__interaction");
+      SY.tests.assert(note, "重进时应显示机制结果");
+      SY.tests.equal(note.textContent, "门内机制 · 机制已完成", "空摘要回退为「机制已完成」");
+    });
+  });
+
   SY.tests.suite("机制调度：存档不可用时仍能结算", function () {
     const previousStorage = SY.storage;
     SY.storage = {

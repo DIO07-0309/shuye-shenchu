@@ -92,6 +92,16 @@
     },
     {
       character: "修昔底德",
+      requires: { flags: ["milos-condemned"] },
+      text: "你让处死米洛斯人的动议通过了。他照实录下：成年男子被杀，妇孺被卖。多年后雅典在西西里也尝到强权的账单，他没有写报应，只写下数字。",
+    },
+    {
+      character: "修昔底德",
+      requires: { flags: ["milos-spared"] },
+      text: "你改写了那一次表决，米洛斯暂得幸存。他把你的版本夹进史稿，旁边仍是真实的一页：城终究陷落。他问：一次未被采纳的宽恕，算不算证据？",
+    },
+    {
+      character: "修昔底德",
       text: "他仍在写那场战争。他相信：不追问谁得利，就看不见历史的真相。",
     },
 
@@ -110,6 +120,21 @@
       character: "哈姆雷特",
       requires: { flags: ["hamlet-mercy"] },
       text: "你劝他收起刀。也许克劳狄斯因此多活了一夜，也许他自己因此多活了一夜。",
+    },
+    {
+      character: "哈姆雷特",
+      requires: { flags: ["stage-evidence"] },
+      text: "你的戏让克劳狄斯失态，证据不再只是鬼魂的话。哈姆雷特却更沉了：知道是谁做的，不等于知道该怎么做。",
+    },
+    {
+      character: "哈姆雷特",
+      requires: { flags: ["stage-danger"] },
+      text: "你的戏让国王记住了你的脸。哈姆雷特此后每一步都被人盯着，连独白都像在向谁交代。他说：在这个宫里，不被提防才是怪事。",
+    },
+    {
+      character: "哈姆雷特",
+      requires: { flags: ["stage-doubt"] },
+      text: "哑剧演完，国王毫无失态。哈姆雷特只得到更多怀疑，也得到更多迟疑。他问你：如果证据永远不够，人是该动手，还是该承认自己永远不会知道？",
     },
     {
       character: "哈姆雷特",
@@ -152,6 +177,16 @@
       character: "卢梭",
       requires: { flags: ["community-skeptic"] },
       text: "你对共同体保持警惕。他也曾警惕，却仍然写下：人生而自由，却无往不在枷锁之中。",
+    },
+    {
+      character: "卢梭",
+      requires: { flags: ["clause-affirmed"] },
+      text: "你起草的法条得到了公意的支持。卢梭在页边画下记号，又提醒：今天站在你这边的人，明天可能用同一部法律对付你。",
+    },
+    {
+      character: "卢梭",
+      requires: { flags: ["clause-contested"] },
+      text: "你的法条被公意驳回。卢梭没有撕掉它：被公开质疑过的法律，比没人敢质疑的法律更接近自由。",
     },
     {
       character: "卢梭",
@@ -199,6 +234,16 @@
       character: "席勒",
       requires: { marks: { beauty: 4 } },
       text: "你的审美印记已经很深。他会说：这不是天赋，是你曾认真看过一些无用之物。",
+    },
+    {
+      character: "席勒",
+      requires: { flags: ["garden-harmony"] },
+      text: "花园各得其所，席勒在其中看见了他所说的游戏。他后来写道：美不证明什么，可它让人愿意再试一次。",
+    },
+    {
+      character: "席勒",
+      requires: { flags: ["garden-discord"] },
+      text: "花园并不和谐，席勒却坐了很久。他说：不和谐也是一种布置，只要你知道自己为什么这样放。后来这句话进了他的书简。",
     },
     {
       character: "席勒",

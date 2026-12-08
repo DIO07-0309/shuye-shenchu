@@ -126,45 +126,60 @@
     });
   }
 
-  SY.tests.suite("v1 冒烟：七门全流程与结局", function () {
+  function captureErrors(run) {
     const errors = [];
     const previousOnError = window.onerror;
-    const savedSlot = readSaveSlot();
     window.onerror = function (message) {
       errors.push(String(message));
       return false;
     };
-
     try {
-      SY.tests.equal(SY.catalog.gates.length, 7, "应登记七道门");
-
-      SY.state.reset();
-      SY.router.go("title");
-      clickTitleAction();
-
-      SY.mainGates().forEach(function () {
-        enterAndFinishGate();
-      });
-
-      /* 隐藏门需要审美印记：用公开状态接口布置前置条件，流程仍全部走真实界面。 */
-      SY.state.current().marks.beauty = 3;
-      SY.router.go("map");
-      enterAndFinishGate();
-
-      assertEveryGateDone();
-      SY.tests.assert(stakeCount >= 2, "两道样板门的代价抉择都应出现");
-
-      clickButtonByText("合卷 · 查看结局");
-      SY.tests.assert(query(".radar__shape"), "结局屏应渲染思想谱系雷达图");
-      SY.tests.assert(query(".notes-preview"), "结局屏应渲染读书笔记预览");
-      requireNode(".epilogue", "结局屏应渲染余音一节");
-      SY.tests.assert(query(".notes-preview").textContent.indexOf("卷末余音") !== -1,
-        "读书笔记应包含卷末余音");
+      run();
     } finally {
       window.onerror = previousOnError;
-      restoreSaveSlot(savedSlot);
     }
+    return errors;
+  }
 
+  function playV1SmokeRun() {
+    SY.tests.equal(SY.catalog.gates.length, 7, "应登记七道门");
+
+    SY.state.reset();
+    SY.router.go("title");
+    clickTitleAction();
+
+    SY.mainGates().forEach(function () {
+      enterAndFinishGate();
+    });
+
+    /* 隐藏门需要审美印记：用公开状态接口布置前置条件，流程仍全部走真实界面。 */
+    SY.state.current().marks.beauty = 3;
+    SY.router.go("map");
+    enterAndFinishGate();
+  }
+
+  function assertV1Ending() {
+    assertEveryGateDone();
+    SY.tests.assert(stakeCount >= 2, "两道样板门的代价抉择都应出现");
+
+    clickButtonByText("合卷 · 查看结局");
+    SY.tests.assert(query(".radar__shape"), "结局屏应渲染思想谱系雷达图");
+    SY.tests.assert(query(".notes-preview"), "结局屏应渲染读书笔记预览");
+    requireNode(".epilogue", "结局屏应渲染余音一节");
+    SY.tests.assert(query(".notes-preview").textContent.indexOf("卷末余音") !== -1,
+      "读书笔记应包含卷末余音");
+  }
+
+  SY.tests.suite("v1 冒烟：七门全流程与结局", function () {
+    const savedSlot = readSaveSlot();
+    const errors = captureErrors(function () {
+      try {
+        playV1SmokeRun();
+        assertV1Ending();
+      } finally {
+        restoreSaveSlot(savedSlot);
+      }
+    });
     SY.tests.equal(readSaveSlot(), savedSlot, "冒烟测试结束后不应改动真实存档槽");
     SY.tests.equal(errors.length, 0, "过程中不应触发未捕获错误：" + errors.join("；"));
   });
@@ -344,7 +359,99 @@
     { name: "优先权力", pick: routeByMark("power") },
     { name: "优先理性", pick: routeByMark("reason") },
     { name: "优先契约", pick: routeByMark("contract") },
-  ];
+  ].map(function (route, index) {
+    route.index = index;
+    route.completed = 0;
+    return route;
+  });
+
+  /* 每条路线按自己的序号轮换“完成哪三个机制”，八条路线合起来覆盖全部七种。 */
+  function routeCompletesMechanism(route, gate) {
+    const ids = SY.catalog.gates.map(function (candidate) {
+      return candidate.id;
+    });
+    const position = ids.indexOf(gate.id);
+    return position !== -1 && (position + route.index) % ids.length < 3;
+  }
+
+  /* 各机制的确定性按键：数字键操作，Enter 或收下按钮继续。 */
+  const MECHANISM_ROUTES = {
+    balance: function () {
+      pressKey("1");
+      pressKey("2");
+      requireNode(".balance__continue", "天平应有收下判词的按钮").click();
+    },
+    vote: function () {
+      pressKey("1");
+      pressKey("Enter");
+      requireNode(".vote__continue", "投票应有收下结果的按钮").click();
+    },
+    stage: function () {
+      pressKey("1");
+      requireNode(".stage__continue", "戏中戏应有落幕按钮").click();
+    },
+    "doubt-tree": function () {
+      pressKey("1");
+      pressKey("2");
+      pressKey("3");
+      requireNode(".doubt-tree__continue", "怀疑之树应有继续按钮").click();
+    },
+    clause: function () {
+      pressKey("1");
+      pressKey("4");
+      pressKey("7");
+      pressKey("Enter");
+      pressKey("Enter");
+    },
+    excavate: function () {
+      pressKey("1");
+      pressKey("1");
+      pressKey("1");
+      pressKey("2");
+      pressKey("1");
+      pressKey("1");
+      pressKey("Enter");
+    },
+    garden: function () {
+      pressKey("1");
+      pressKey("4");
+      pressKey("2");
+      pressKey("5");
+      pressKey("3");
+      pressKey("6");
+      pressKey("Enter");
+      pressKey("Enter");
+    },
+  };
+
+  function completeRouteMechanism(gate) {
+    const play = MECHANISM_ROUTES[gate.interaction.type];
+    if (!play) {
+      requireNode(".interaction__skip", "未知机制应可跳过").click();
+      return;
+    }
+    play();
+  }
+
+  /* 机制结算写入次数：无论机制内部调用几次 apply，门记录只应被写一次。 */
+  function watchInteractionWrites(record) {
+    let value = record.interaction;
+    let writes = 0;
+    Object.defineProperty(record, "interaction", {
+      configurable: true,
+      enumerable: true,
+      get: function () {
+        return value;
+      },
+      set: function (next) {
+        writes += 1;
+        value = next;
+      },
+    });
+    return function () {
+      return writes;
+    };
+  }
 
   function routeContext(gate, roundIndex, stake) {
     return { gateOrder: gate.order, roundIndex: roundIndex, stake: stake };
@@ -370,13 +477,28 @@
     pickAndClick(route.pick, stake.options, routeContext(gate, 0, true), ".stake-option");
   }
 
+  /* 八条路线合起来应覆盖全部七种机制；回归若漏掉一种，这里会提醒。 */
+  const completedMechanismTypes = [];
+
   function playRouteGate(gate, route) {
+    const record = SY.gates.record(SY.state.current(), gate.id);
+    const interactionWrites = watchInteractionWrites(record);
+    const completes = routeCompletesMechanism(route, gate);
+    let mechanismScreens = 0;
     let steps = 0;
     while (!query(".verdict")) {
       steps += 1;
       SY.tests.assert(steps <= ROUTE_STEP_LIMIT, "门「" + gate.book + "」流程不应死循环");
       if (query(".interaction-screen")) {
-        requireNode(".interaction__skip", "机制屏应有跳过按钮").click();
+        mechanismScreens += 1;
+        SY.tests.assert(mechanismScreens <= 1, "每道门只应进入一次机制：" + gate.id);
+        if (completes) {
+          completeRouteMechanism(gate);
+          completedMechanismTypes.push(gate.interaction.type);
+          route.completed += 1;
+        } else {
+          requireNode(".interaction__skip", "机制屏应有跳过按钮").click();
+        }
       } else if (query(".topics-screen")) {
         advanceTopics();
       } else if (query(".stake-screen")) {
@@ -389,6 +511,10 @@
         requireNode(".verdict__actions .btn", "辩经应有继续按钮").click();
       }
     }
+    SY.tests.equal(interactionWrites(), completes ? 1 : 0,
+      "机制结算只写一次：" + gate.id);
+    SY.tests.equal(record.interaction !== null, completes,
+      "完成的机制有记录，跳过的机制没有记录：" + gate.id);
     requireNode(".verdict__actions .btn", "判词屏应有回到门录的按钮").click();
   }
 
@@ -438,18 +564,13 @@
   }
 
   function guardedRoute(route) {
-    const errors = [];
-    const previousOnError = window.onerror;
-    window.onerror = function (message) {
-      errors.push(String(message));
-      return false;
-    };
-    try {
+    route.completed = 0;
+    const errors = captureErrors(function () {
       playRouteRun(route);
       assertRouteEnding(route);
-    } finally {
-      window.onerror = previousOnError;
-    }
+    });
+    SY.tests.assert(route.completed >= 3,
+      "路线「" + route.name + "」应至少完成三个机制，实际 " + route.completed);
     SY.tests.equal(errors.length, 0,
       "路线「" + route.name + "」不应触发未捕获错误：" + errors.join("；"));
   }
@@ -468,6 +589,10 @@
     };
     try {
       ROUTES.forEach(guardedRoute);
+      SY.catalog.gates.forEach(function (gate) {
+        SY.tests.assert(completedMechanismTypes.indexOf(gate.interaction.type) !== -1,
+          "八条路线应覆盖机制：" + gate.interaction.type);
+      });
     } finally {
       SY.state.replace(previousState);
       SY.storage = previousStorage;
@@ -1755,6 +1880,28 @@
         SY.tests.equal(SY.gates.record(SY.state.current(), "schiller").interaction, null,
           "跳过不写机制记录");
         SY.tests.equal(SY.state.current().marks.beauty, beautyBefore, "跳过不结算印记");
+      });
+    });
+  });
+
+  SY.tests.suite("v2 键盘：数字键操作机制，Enter 确认并继续", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        enterSchillerInteraction();
+        pressKey("1");
+        pressKey("4");
+        pressKey("2");
+        pressKey("5");
+        pressKey("3");
+        pressKey("6");
+        SY.tests.equal(requireNode(".garden__confirm", "应有确认按钮").disabled, false,
+          "数字键摆满花园后可以确认");
+        pressKey("Enter");
+        requireNode(".garden__result.is-visible", "Enter 确认后展示结果");
+        pressKey("Enter");
+        requireNode(".dialogue-round", "Enter 收下结果后进入第一轮辩经");
+        SY.tests.assert(SY.gates.record(SY.state.current(), "schiller").interaction,
+          "键盘完成的机制也写入门记录");
       });
     });
   });

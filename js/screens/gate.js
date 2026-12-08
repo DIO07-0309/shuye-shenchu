@@ -41,10 +41,10 @@
       intro.appendChild(renderQuote(gate.epigraph));
     }
 
-    /* 已完成的机制只读显示结果，重进时不再计分。 */
-    if (record.interaction && record.interaction.summary) {
+    /* 已完成的机制只读显示结果，重进时不再计分；没有摘要也要有落点。 */
+    if (record.interaction) {
       intro.appendChild(dom.el("p", "topics__note gate-intro__interaction",
-        "门内机制 · " + record.interaction.summary));
+        "门内机制 · " + (record.interaction.summary || "机制已完成")));
     }
 
     if (done) {
