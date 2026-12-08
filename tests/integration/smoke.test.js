@@ -881,4 +881,94 @@
       });
     });
   });
+  /* ---------- v2 机制：戏中戏 ---------- */
+
+  function enterHamletInteraction() {
+    SY.router.go("gate", { gateId: "hamlet" });
+    requireNode(".gate-intro .btn", "门内引言应有继续按钮").click();
+    walkTopicsUntil(".interaction-screen");
+  }
+
+  function hamletStageData() {
+    return SY.gateById("hamlet").interaction;
+  }
+
+  SY.tests.suite("v2 戏中戏：三张戏单、只上演一场并结算一次", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        enterHamletInteraction();
+        const data = hamletStageData();
+        requireNode(".stage", "戏中戏机制应渲染");
+        const cards = document.querySelectorAll(".stage-scene");
+        SY.tests.equal(cards.length, 3, "戏单恰有三场戏");
+        SY.tests.equal(cards.length, data.scenes.length, "戏单与数据一致");
+
+        cards[0].click();
+        const scene = data.scenes[0];
+        SY.tests.equal(requireNode(".stage__reaction", "上演后应出现反应").textContent,
+          scene.reaction, "反应文本来自数据");
+        SY.tests.equal(query(".stage-scene.is-staged .stage-scene__excerpt").textContent,
+          scene.excerpt, "上演的戏单展开摘句");
+        SY.tests.equal(SY.state.current().flags[scene.flag], true, "结果旗帜写入状态");
+        Object.keys(scene.marks).forEach(function (markId) {
+          SY.tests.equal(SY.state.current().marks[markId], scene.marks[markId],
+            "结果印记写入：" + markId);
+        });
+
+        cards[1].click();
+        SY.tests.equal(SY.state.current().flags[data.scenes[1].flag], undefined,
+          "第二场不能再上演");
+        SY.tests.equal(document.querySelectorAll(".stage-scene.is-staged").length, 1,
+          "只有一场戏上演");
+        const record = SY.gates.record(SY.state.current(), "hamlet").interaction;
+        SY.tests.assert(record, "机制写入门记录");
+        SY.tests.equal(record.type, "stage", "记录机制类型");
+
+        requireNode(".stage__continue", "应有收下结果的按钮").click();
+        requireNode(".dialogue-round", "落幕后进入第一轮辩经");
+      });
+    });
+  });
+
+  SY.tests.suite("v2 戏中戏：略过此节不结算", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        enterHamletInteraction();
+        requireNode(".interaction__skip", "机制应可跳过").click();
+        requireNode(".dialogue-round", "跳过后进入第一轮");
+        const data = hamletStageData();
+        SY.tests.equal(SY.gates.record(SY.state.current(), "hamlet").interaction, null,
+          "跳过不写机制记录");
+        data.scenes.forEach(function (scene) {
+          SY.tests.equal(SY.state.current().flags[scene.flag], undefined,
+            "跳过不写旗帜：" + scene.id);
+        });
+      });
+    });
+  });
+
+  SY.tests.suite("v2 戏中戏：减少动态时戏单不做过渡", function () {
+    const previousMatchMedia = window.matchMedia;
+    window.matchMedia = function (query) {
+      return { matches: query.indexOf("prefers-reduced-motion") !== -1, media: query };
+    };
+    try {
+      withMemoryStorage(function () {
+        withFreshState(function () {
+          let entered = false;
+          SY.screens.interaction.render(SY.gateById("hamlet"), function () {
+            entered = true;
+          });
+          requireNode(".stage", "机制应渲染");
+          SY.tests.assert(query(".stage--instant"), "减少动态时戏单不做过渡");
+          pressKey("1");
+          SY.tests.assert(query(".stage-scene.is-staged"), "数字键也能上演");
+          query(".interaction__skip").click();
+          SY.tests.equal(entered, true, "跳过后继续");
+        });
+      });
+    } finally {
+      window.matchMedia = previousMatchMedia;
+    }
+  });
 })();
