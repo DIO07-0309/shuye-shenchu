@@ -74,6 +74,23 @@
         setsFlag: "knows-achilles-fear",
       },
     ],
+    interaction: {
+      type: "balance",
+      title: "命运天平",
+      prompt: "三样东西放在你面前：荣誉、生命、城邦。你只有两次机会把它们放上天平。",
+      turns: 2,
+      weights: [
+        { id: "honor", label: "荣誉", marks: { tragedy: 1 } },
+        { id: "life", label: "生命", marks: { beauty: 1 } },
+        { id: "city", label: "城邦", marks: { contract: 1 } },
+      ],
+      reactions: {
+        honor: "阿喀琉斯看着「荣誉」被放上左盘：「那是我用命换来的东西，也是阿伽门农一句话就能夺走的东西。」",
+        life: "「生命。」阿喀琉斯重复了一遍，「我母亲说，选它，就能寿终正寝，然后被人忘记。」",
+        city: "「城邦。」他摇头，「特洛伊城下死了那么多人，每个人都说自己是为城邦而死。」",
+      },
+      summary: "你把两样东西放上了命运天平，天平替你记住了它们的重量。",
+    },
     stake: {
       title: "借甲",
       prompt: "辩经暂歇。阿喀琉斯把你叫到帐中：船队正在燃烧，帕特罗克洛斯已披挂待发，只差那副神铸的铠甲。阿喀琉斯盯着你：借，还是不借？你知道这副甲护得住他一阵，也知道他一旦出阵，命运就不再由人决定。",

@@ -77,6 +77,10 @@
     while (!query(".verdict")) {
       steps += 1;
       SY.tests.assert(steps <= MAX_STEPS_PER_GATE, "门内流程不应陷入死循环");
+      if (query(".interaction-screen")) {
+        requireNode(".interaction__skip", "机制屏应有跳过按钮").click();
+        continue;
+      }
       if (query(".topics-screen")) {
         advanceTopics();
         continue;
@@ -371,7 +375,9 @@
     while (!query(".verdict")) {
       steps += 1;
       SY.tests.assert(steps <= ROUTE_STEP_LIMIT, "门「" + gate.book + "」流程不应死循环");
-      if (query(".topics-screen")) {
+      if (query(".interaction-screen")) {
+        requireNode(".interaction__skip", "机制屏应有跳过按钮").click();
+      } else if (query(".topics-screen")) {
         advanceTopics();
       } else if (query(".stake-screen")) {
         playRouteStake(gate, route);
@@ -556,6 +562,148 @@
         iliad.interaction = previousInteraction;
         SY.state.replace(previousState);
       }
+    });
+  });
+  /* ---------- v2 机制：命运天平 ---------- */
+
+  function pressKey(key) {
+    document.dispatchEvent(new KeyboardEvent("keydown", {
+      key: key,
+      bubbles: true,
+      cancelable: true,
+    }));
+  }
+
+  function withFreshState(run) {
+    const previous = SY.state.current();
+    SY.state.replace(SY.state.create());
+    try {
+      run();
+    } finally {
+      SY.state.replace(previous);
+    }
+  }
+
+  function enterIliadInteraction() {
+    SY.router.go("title");
+    clickTitleAction();
+    clickGateEntry();
+    clickIntroAction();
+    walkTopicsUntil(".interaction-screen");
+  }
+
+  SY.tests.suite("v2 天平：两回合定格、反应与印记只结算一次", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        const iliad = SY.gateById("iliad");
+        enterIliadInteraction();
+        requireNode(".balance", "天平应渲染");
+        SY.tests.equal(document.querySelectorAll(".balance-weight").length, 3, "三枚砝码");
+
+        pressKey("1");
+        SY.tests.equal(query(".balance__reaction"), null, "第一回合尚未定格");
+        pressKey("2");
+        const reaction = requireNode(".balance__reaction", "两回合后展示反应");
+        SY.tests.equal(reaction.textContent, iliad.interaction.reactions.honor,
+          "力矩相同时展示先列砝码的反应");
+        SY.tests.equal(SY.state.current().marks.tragedy, 0, "确认之前不结算");
+
+        requireNode(".balance__continue", "应有收下判词的按钮").click();
+        requireNode(".dialogue-round", "结算后进入第一轮辩经");
+        SY.tests.equal(SY.state.current().marks.tragedy, 1, "荣誉带来命运印记");
+        SY.tests.equal(SY.state.current().marks.beauty, 1, "生命带来审美印记");
+        const record = SY.gates.record(SY.state.current(), "iliad").interaction;
+        SY.tests.assert(record, "机制写入门记录");
+        SY.tests.equal(record.result.marks.tragedy, 1, "记录结算结果");
+      });
+    });
+  });
+
+  SY.tests.suite("v2 天平：略过此节不结算", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        enterIliadInteraction();
+        pressKey("1");
+        requireNode(".interaction__skip", "机制应可跳过").click();
+        requireNode(".dialogue-round", "跳过后进入第一轮");
+        SY.tests.equal(SY.gates.record(SY.state.current(), "iliad").interaction, null,
+          "跳过不写机制记录");
+        SY.tests.equal(SY.state.current().marks.tragedy, 0, "跳过不结算印记");
+      });
+    });
+  });
+
+  SY.tests.suite("v2 天平：进行到一半刷新不重复结算", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        const gate = SY.gateById("iliad");
+        let finished = 0;
+        const next = function () {
+          finished += 1;
+        };
+        SY.screens.interaction.render(gate, next);
+        requireNode(".balance", "首次渲染天平");
+        pressKey("1");
+
+        /* 刷新：机制没有记录，重新渲染；此前放入的砝码不计分。 */
+        SY.screens.interaction.render(gate, next);
+        requireNode(".balance", "刷新后重新渲染天平");
+        pressKey("1");
+        pressKey("2");
+        requireNode(".balance__continue", "应有确认按钮").click();
+        SY.tests.equal(finished, 1, "结算后继续一次");
+        SY.tests.equal(SY.state.current().marks.tragedy, 1, "只结算一次");
+
+        SY.screens.interaction.render(gate, next);
+        SY.tests.equal(finished, 2, "已完成后直接继续");
+        SY.tests.equal(SY.state.current().marks.tragedy, 1, "再进入不重复结算");
+      });
+    });
+  });
+
+  SY.tests.suite("v2 天平：减少动态时角度直接到位", function () {
+    const previousMatchMedia = window.matchMedia;
+    window.matchMedia = function (query) {
+      return { matches: query.indexOf("prefers-reduced-motion") !== -1, media: query };
+    };
+    try {
+      withMemoryStorage(function () {
+        withFreshState(function () {
+          let entered = false;
+          SY.screens.interaction.render(SY.gateById("iliad"), function () {
+            entered = true;
+          });
+          requireNode(".balance", "机制应渲染");
+          SY.tests.assert(query(".balance--instant"), "减少动态时天平不做过渡");
+          pressKey("1");
+          SY.tests.equal(query(".balance__beam").style.transform, "rotate(-18deg)",
+            "角度直接到位");
+          query(".interaction__skip").click();
+          SY.tests.equal(entered, true, "跳过后继续");
+        });
+      });
+    } finally {
+      window.matchMedia = previousMatchMedia;
+    }
+  });
+
+  SY.tests.suite("v2 天平：数据缺字段时直接放行", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        const iliad = SY.gateById("iliad");
+        const previousInteraction = iliad.interaction;
+        let finished = 0;
+        try {
+          iliad.interaction = { type: "balance", title: "残缺的天平" };
+          SY.screens.interaction.render(iliad, function () {
+            finished += 1;
+          });
+        } finally {
+          iliad.interaction = previousInteraction;
+        }
+        SY.tests.equal(finished, 1, "缺字段时直接继续");
+        SY.tests.equal(query(".balance"), null, "不渲染残缺的机制");
+      });
     });
   });
 })();

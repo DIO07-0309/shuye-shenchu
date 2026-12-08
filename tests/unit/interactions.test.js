@@ -179,6 +179,40 @@
     });
   });
 
+  SY.tests.suite("命运天平：砝码力矩、主导者与边界", function () {
+    const weights = [
+      { id: "honor", label: "荣誉", marks: { tragedy: 1 } },
+      { id: "life", label: "生命", marks: { beauty: 1 } },
+      { id: "city", label: "城邦", marks: { contract: 1 } },
+    ];
+
+    SY.tests.equal(SY.interactions.balanceTilt(["honor"], weights).angle, -18, "单枚砝码倾斜");
+    SY.tests.equal(SY.interactions.balanceTilt(["honor", "life"], weights).angle, 0, "对立砝码平衡");
+    SY.tests.equal(SY.interactions.balanceTilt(["city", "city"], weights).dominant, "city", "同一枚叠加");
+
+    const empty = SY.interactions.balanceTilt([], weights);
+    SY.tests.equal(empty.angle, 0, "空天平水平");
+    SY.tests.equal(empty.dominant, "", "空天平没有主导者");
+
+    SY.tests.equal(SY.interactions.balanceTilt(["honor", "city", "honor"], weights).angle, -18,
+      "力矩超过极限时夹取到 -18");
+    SY.tests.equal(SY.interactions.balanceTilt(["life", "life", "life"], weights).angle, 18,
+      "力矩超过极限时夹取到 18");
+    SY.tests.equal(SY.interactions.balanceTilt(["ghost"], weights).angle, 0, "未知砝码不计入力矩");
+    SY.tests.equal(SY.interactions.balanceTilt(["ghost"], weights).dominant, "", "未知砝码不主导");
+    SY.tests.equal(SY.interactions.balanceTilt(["honor", "life"], weights).dominant, "honor",
+      "力矩相同时按砝码次序取先者");
+    SY.tests.equal(SY.interactions.balanceTilt(["life"], weights).angle, 18, "第二枚压右盘");
+
+    const placed = ["honor"];
+    const snapshot = JSON.stringify({ placed: placed, weights: weights });
+    SY.interactions.balanceTilt(placed, weights);
+    SY.tests.equal(JSON.stringify({ placed: placed, weights: weights }), snapshot,
+      "纯函数不修改输入");
+
+    SY.tests.equal(SY.interactions.has("balance"), true, "命运天平已登记为机制");
+  });
+
   SY.tests.suite("机制调度：存档不可用时仍能结算", function () {
     const previousStorage = SY.storage;
     SY.storage = {
