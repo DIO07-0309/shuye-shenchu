@@ -2288,6 +2288,226 @@
   }
 }
 
+/* ---------- 门内机制 · 谱系发掘 ---------- */
+.excavate {
+  margin-top: 1.4rem;
+}
+
+.excavate__progress {
+  text-align: center;
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  color: var(--ink-faint);
+}
+
+/* 探方：左侧一条竖井，土层依次向下堆叠。 */
+.excavate__layers {
+  position: relative;
+  margin: 0.9rem 0 0;
+  padding: 0 0 0 1.4rem;
+  list-style: none;
+  border-left: 1px solid rgba(91, 78, 61, 0.45);
+}
+
+.excavate-layer {
+  position: relative;
+  margin-bottom: 0.7rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid rgba(91, 78, 61, 0.35);
+  border-radius: var(--radius);
+  background:
+    repeating-linear-gradient(0deg,
+      rgba(91, 78, 61, 0.05) 0,
+      rgba(91, 78, 61, 0.05) 1px,
+      transparent 1px,
+      transparent 9px),
+    rgba(255, 252, 244, 0.32);
+  transition: background 220ms var(--ease-out), border-color 220ms var(--ease-out),
+              opacity 220ms var(--ease-out);
+}
+
+.excavate-layer::before {
+  content: "";
+  position: absolute;
+  top: 1.6rem;
+  left: -1.4rem;
+  width: 1.4rem;
+  border-top: 1px solid rgba(91, 78, 61, 0.45);
+}
+
+.excavate-layer__head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.7rem;
+}
+
+.excavate-layer__depth {
+  font-family: var(--latin);
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  color: var(--vermilion);
+}
+
+.excavate-layer__label {
+  font-family: var(--kai);
+  font-size: 1.02rem;
+  letter-spacing: 0.1em;
+  color: var(--ink);
+}
+
+.excavate-layer__state {
+  margin-left: auto;
+  font-size: 0.64rem;
+  letter-spacing: 0.16em;
+  color: var(--ink-faint);
+}
+
+.excavate-layer__text {
+  margin-top: 0.6rem;
+  padding-left: 0.8rem;
+  border-left: 2px solid rgba(156, 58, 38, 0.35);
+  font-family: var(--kai);
+  font-size: 0.9rem;
+  line-height: 1.85;
+  color: var(--ink-soft);
+  animation: ink-in 480ms var(--ease-out) both;
+}
+
+.excavate-layer__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+}
+
+.excavate-layer__actions:empty {
+  display: none;
+}
+
+/* 尚未挖到的层：压暗，像还压着土的剖面。 */
+.excavate-layer.is-sealed {
+  opacity: 0.58;
+}
+
+.excavate-layer.is-active {
+  border-color: rgba(169, 138, 79, 0.7);
+  background:
+    repeating-linear-gradient(0deg,
+      rgba(91, 78, 61, 0.05) 0,
+      rgba(91, 78, 61, 0.05) 1px,
+      transparent 1px,
+      transparent 9px),
+    radial-gradient(ellipse at 50% 0%, rgba(169, 138, 79, 0.14), transparent 65%),
+    rgba(255, 252, 244, 0.55);
+}
+
+.excavate-layer.is-active .excavate-layer__state {
+  color: var(--gold);
+}
+
+.excavate-layer.is-kept {
+  border-color: rgba(169, 138, 79, 0.55);
+  background:
+    repeating-linear-gradient(0deg,
+      rgba(169, 138, 79, 0.08) 0,
+      rgba(169, 138, 79, 0.08) 1px,
+      transparent 1px,
+      transparent 9px),
+    rgba(169, 138, 79, 0.06);
+}
+
+.excavate-layer.is-kept .excavate-layer__state {
+  color: var(--gold);
+}
+
+.excavate-layer.is-buried {
+  border-style: dashed;
+  background:
+    repeating-linear-gradient(0deg,
+      rgba(91, 78, 61, 0.07) 0,
+      rgba(91, 78, 61, 0.07) 1px,
+      transparent 1px,
+      transparent 9px),
+    rgba(91, 78, 61, 0.05);
+}
+
+.excavate-layer.is-buried .excavate-layer__text {
+  color: var(--ink-faint);
+  border-left-color: rgba(91, 78, 61, 0.3);
+}
+
+.excavate__keyhint {
+  margin-top: 0.8rem;
+  text-align: center;
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  color: var(--ink-faint);
+}
+
+.excavate__summary {
+  display: none;
+  margin-top: 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid rgba(169, 138, 79, 0.5);
+  background: rgba(169, 138, 79, 0.06);
+}
+
+.excavate__summary.is-visible {
+  display: block;
+  animation: ink-in 420ms var(--ease-out) both;
+}
+
+.excavate__summary-kicker {
+  font-size: 0.66rem;
+  letter-spacing: 0.22em;
+  color: var(--gold);
+}
+
+.excavate__summary-row {
+  display: grid;
+  grid-template-columns: 3.4rem minmax(0, 1fr);
+  gap: 0.6rem;
+  margin-top: 0.45rem;
+  font-family: var(--kai);
+  font-size: 0.92rem;
+  line-height: 1.8;
+}
+
+.excavate__summary-term {
+  color: var(--ink-faint);
+  letter-spacing: 0.12em;
+}
+
+.excavate__summary-value {
+  color: var(--ink-soft);
+}
+
+.excavate__continue {
+  margin-top: 0.75rem;
+}
+
+/* 减少动态：土层与总结一步到位。 */
+.excavate--instant .excavate-layer {
+  transition: none;
+}
+
+.excavate--instant .excavate-layer__text,
+.excavate--instant .excavate__summary.is-visible {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .excavate-layer {
+    transition: none;
+  }
+
+  .excavate-layer__text,
+  .excavate__summary.is-visible {
+    animation: none;
+  }
+}
+
 /* ---------- 小屏适配 ---------- */
 @media (max-width: 560px) {
   .masthead {

@@ -418,6 +418,113 @@
     SY.tests.equal(whole.indexOf("……"), -1, "选齐后拼出完整法条");
   });
 
+  SY.tests.suite("谱系发掘：逐层带走或掩埋，印记汇总", function () {
+    const layers = [
+      { id: "moral", keep: { marks: { critique: 1 } }, bury: { marks: { contract: 1 } } },
+      { id: "guilt", keep: { marks: { tragedy: 2 } }, bury: { marks: { reason: 1 } } },
+      { id: "ascetic", keep: { marks: { critique: 1 } }, bury: { marks: { beauty: 1 } } },
+    ];
+
+    SY.tests.equal(SY.interactions.excavationSummary({ moral: "keep" }, layers).kept.length, 1,
+      "带走一层");
+    SY.tests.equal(SY.interactions.excavationSummary({ moral: "bury" }, layers).marks.contract, 1,
+      "掩埋计分");
+
+    const allKept = SY.interactions.excavationSummary(
+      { moral: "keep", guilt: "keep", ascetic: "keep" }, layers);
+    SY.tests.equal(allKept.kept.length, 3, "三层全部带走");
+    SY.tests.equal(allKept.buried.length, 0, "没有掩埋");
+    SY.tests.equal(allKept.marks.critique, 2, "同枚印记累加");
+    SY.tests.equal(allKept.marks.tragedy, 2, "不同层的印记都计入");
+
+    const mixed = SY.interactions.excavationSummary(
+      { moral: "bury", guilt: "keep", ascetic: "bury" }, layers);
+    SY.tests.equal(mixed.kept.indexOf("guilt") !== -1, true, "kept 记下层 id");
+    SY.tests.equal(mixed.buried.indexOf("moral") !== -1, true, "buried 记下层 id");
+    SY.tests.equal(mixed.buried.length, 2, "两层被掩埋");
+    SY.tests.equal(mixed.marks.contract, 1, "掩埋的印记计入");
+    SY.tests.equal(mixed.marks.reason, undefined, "未选择的层不计分");
+
+    SY.tests.equal(SY.interactions.excavationSummary({ moral: "dig" }, layers).kept.length +
+      SY.interactions.excavationSummary({ moral: "dig" }, layers).buried.length, 0,
+    "无效选择被忽略");
+    SY.tests.equal(SY.interactions.excavationSummary({ ghost: "keep" }, layers).marks.critique,
+      undefined, "未知的土层不生效");
+    SY.tests.equal(SY.interactions.excavationSummary(null, layers).kept.length, 0,
+      "空选择返回空总结");
+    SY.tests.equal(SY.interactions.excavationSummary({ moral: "keep" }, null).kept.length, 0,
+      "空土层不崩溃");
+
+    const odd = [{ id: "odd", keep: { marks: { critique: "1", power: 2 } }, bury: {} }];
+    SY.tests.equal(SY.interactions.excavationSummary({ odd: "keep" }, odd).marks.critique,
+      undefined, "非数字印记被忽略");
+    SY.tests.equal(SY.interactions.excavationSummary({ odd: "keep" }, odd).marks.power, 2,
+      "数字印记保留");
+
+    const doubled = [layers[0], layers[0]];
+    SY.tests.equal(SY.interactions.excavationSummary({ moral: "keep" }, doubled).kept.length, 1,
+      "同一层只算一次");
+
+    const choices = { moral: "keep" };
+    const snapshot = JSON.stringify({ choices: choices, layers: layers });
+    SY.interactions.excavationSummary(choices, layers);
+    SY.tests.equal(JSON.stringify({ choices: choices, layers: layers }), snapshot,
+      "纯函数不修改输入");
+
+    SY.tests.equal(SY.interactions.has("excavate"), true, "谱系发掘已登记为机制");
+  });
+
+  SY.tests.suite("谱系发掘：尼采门的机制数据完整", function () {
+    const gate = SY.gateById("nietzsche");
+    const data = gate && gate.interaction;
+    SY.tests.equal(data && data.type, "excavate", "尼采门配置谱系发掘");
+    SY.tests.assert(Array.isArray(data.layers), "土层是数组");
+    SY.tests.equal(data.layers.length, 3, "恰有三层土");
+
+    const ids = data.layers.map(function (layer) {
+      return layer.id;
+    });
+    SY.tests.equal(ids.filter(function (id, index) {
+      return ids.indexOf(id) === index;
+    }).length, ids.length, "土层 id 不重复");
+
+    const depths = [];
+    data.layers.forEach(function (layer, index) {
+      SY.tests.assert(layer.id && layer.label && layer.text, "第 " + index + " 层有 id、名称与正文");
+      SY.tests.assert(layer.depth, "第 " + index + " 层有深度标记");
+      SY.tests.assert(depths.indexOf(layer.depth) === -1, "深度标记不重复");
+      depths.push(layer.depth);
+      ["keep", "bury"].forEach(function (choice) {
+        const marks = layer[choice] && layer[choice].marks;
+        SY.tests.assert(marks && Object.keys(marks).length,
+          "第 " + index + " 层的「" + choice + "」留下印记");
+        Object.keys(marks).forEach(function (markId) {
+          SY.tests.assert(SY.markById(markId), "印记存在：" + markId);
+          SY.tests.equal(typeof marks[markId], "number", "印记是数字：" + markId);
+        });
+      });
+    });
+
+    const themes = ["道德", "负罪", "禁欲"];
+    themes.forEach(function (theme, index) {
+      SY.tests.assert(data.layers[index].label.indexOf(theme) !== -1,
+        "第 " + index + " 层讲「" + theme + "」");
+    });
+
+    const allKeep = {};
+    const allBury = {};
+    data.layers.forEach(function (layer) {
+      allKeep[layer.id] = "keep";
+      allBury[layer.id] = "bury";
+    });
+    const kept = SY.interactions.excavationSummary(allKeep, data.layers);
+    SY.tests.equal(kept.kept.length, 3, "全部带走的总结");
+    SY.tests.equal(kept.buried.length, 0, "全部带走没有掩埋");
+    SY.tests.assert(kept.marks.critique >= 1, "带走至少留下批判印记");
+    const buried = SY.interactions.excavationSummary(allBury, data.layers);
+    SY.tests.equal(buried.buried.length, 3, "全部掩埋的总结");
+  });
+
   SY.tests.suite("机制调度：存档不可用时仍能结算", function () {
     const previousStorage = SY.storage;
     SY.storage = {

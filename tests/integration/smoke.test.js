@@ -1387,4 +1387,198 @@
       SY.storage = previousStorage;
     }
   });
+
+  /* ---------- v2 机制：谱系发掘 ---------- */
+
+  function enterNietzscheInteraction() {
+    SY.router.go("gate", { gateId: "nietzsche" });
+    requireNode(".gate-intro .btn", "门内引言应有继续按钮").click();
+    walkTopicsUntil(".interaction-screen");
+  }
+
+  function excavateData() {
+    return SY.gateById("nietzsche").interaction;
+  }
+
+  function layerNode(id) {
+    return query('.excavate-layer[data-layer-id="' + id + '"]');
+  }
+
+  SY.tests.suite("v2 谱系发掘：三层逐层挖开，总结后结算一次", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        enterNietzscheInteraction();
+        const data = excavateData();
+        requireNode(".excavate", "谱系发掘应渲染");
+        SY.tests.equal(document.querySelectorAll(".excavate-layer").length, data.layers.length,
+          "三层土全部到场");
+        SY.tests.equal(document.querySelectorAll(".excavate-layer__text:not([hidden])").length,
+          0, "未挖开时不显示正文");
+
+        const choices = {};
+        pressKey("1");
+        SY.tests.equal(layerNode(data.layers[0].id).querySelector(".excavate-layer__text").hidden,
+          false, "挖开后显示正文");
+        pressKey("1");
+        choices[data.layers[0].id] = "keep";
+        SY.tests.assert(layerNode(data.layers[0].id).classList.contains("is-kept"),
+          "第一层被带走");
+
+        pressKey("1");
+        pressKey("2");
+        choices[data.layers[1].id] = "bury";
+        SY.tests.assert(layerNode(data.layers[1].id).classList.contains("is-buried"),
+          "第二层被掩埋");
+
+        SY.tests.equal(SY.gates.record(SY.state.current(), "nietzsche").interaction, null,
+          "第三层处理完之前不结算");
+        pressKey("1");
+        pressKey("1");
+        choices[data.layers[2].id] = "keep";
+
+        requireNode(".excavate__summary.is-visible", "第三层之后展示总结");
+        const expected = SY.interactions.excavationSummary(choices, data.layers);
+        Object.keys(expected.marks).forEach(function (markId) {
+          SY.tests.equal(SY.state.current().marks[markId], expected.marks[markId],
+            "总结印记写入：" + markId);
+        });
+        const record = SY.gates.record(SY.state.current(), "nietzsche").interaction;
+        SY.tests.assert(record, "机制写入门记录");
+        SY.tests.equal(record.type, "excavate", "记录机制类型");
+        SY.tests.equal(record.result.marks.critique, expected.marks.critique,
+          "记录汇总的印记");
+        SY.tests.assert(record.summary.indexOf("带走") !== -1, "摘要记下带走的层");
+
+        requireNode(".excavate__continue", "应有收下谱系的按钮").click();
+        requireNode(".dialogue-round", "结算后进入第一轮辩经");
+        SY.tests.equal(SY.state.current().marks.critique, expected.marks.critique,
+          "只结算一次");
+      });
+    });
+  });
+
+  SY.tests.suite("v2 谱系发掘：略过此节不结算", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        enterNietzscheInteraction();
+        pressKey("1");
+        requireNode(".interaction__skip", "机制应可跳过").click();
+        requireNode(".dialogue-round", "跳过后进入第一轮");
+        SY.tests.equal(SY.gates.record(SY.state.current(), "nietzsche").interaction, null,
+          "跳过不写机制记录");
+        SY.tests.equal(SY.state.current().marks.critique, 0, "跳过不结算印记");
+      });
+    });
+  });
+
+  SY.tests.suite("v2 谱系发掘：进行到一半刷新不重复结算", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        const gate = SY.gateById("nietzsche");
+        let finished = 0;
+        const next = function () {
+          finished += 1;
+        };
+        SY.screens.interaction.render(gate, next);
+        requireNode(".excavate", "首次渲染谱系发掘");
+        pressKey("1");
+        pressKey("1");
+
+        /* 刷新：机制没有记录，重新渲染；此前的发掘不计分。 */
+        SY.screens.interaction.render(gate, next);
+        requireNode(".excavate", "刷新后重新渲染");
+        SY.tests.equal(document.querySelectorAll(".excavate-layer.is-kept").length, 0,
+          "刷新后重新发掘");
+        pressKey("1");
+        pressKey("1");
+        pressKey("1");
+        pressKey("2");
+        pressKey("1");
+        pressKey("1");
+        requireNode(".excavate__continue", "应有收下谱系的按钮").click();
+        SY.tests.equal(finished, 1, "结算后继续一次");
+
+        const settledMarks = JSON.stringify(SY.state.current().marks);
+        SY.screens.interaction.render(gate, next);
+        SY.tests.equal(finished, 2, "已完成后直接继续");
+        SY.tests.equal(JSON.stringify(SY.state.current().marks), settledMarks,
+          "再进入不重复结算");
+      });
+    });
+  });
+
+  SY.tests.suite("v2 谱系发掘：减少动态时土层一步到位", function () {
+    const previousMatchMedia = window.matchMedia;
+    window.matchMedia = function (query) {
+      return { matches: query.indexOf("prefers-reduced-motion") !== -1, media: query };
+    };
+    try {
+      withMemoryStorage(function () {
+        withFreshState(function () {
+          let entered = false;
+          SY.screens.interaction.render(SY.gateById("nietzsche"), function () {
+            entered = true;
+          });
+          requireNode(".excavate", "机制应渲染");
+          SY.tests.assert(query(".excavate--instant"), "减少动态时土层不做过渡");
+          pressKey("1");
+          SY.tests.assert(layerNode(excavateData().layers[0].id).classList.contains("is-open"),
+            "土层直接挖开");
+          query(".interaction__skip").click();
+          SY.tests.equal(entered, true, "跳过后继续");
+        });
+      });
+    } finally {
+      window.matchMedia = previousMatchMedia;
+    }
+  });
+
+  SY.tests.suite("v2 谱系发掘：数据缺字段时直接放行", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        const gate = SY.gateById("nietzsche");
+        const previousInteraction = gate.interaction;
+        let finished = 0;
+        try {
+          gate.interaction = { type: "excavate", title: "残缺的发掘" };
+          SY.screens.interaction.render(gate, function () {
+            finished += 1;
+          });
+        } finally {
+          gate.interaction = previousInteraction;
+        }
+        SY.tests.equal(finished, 1, "缺土层时直接继续");
+        SY.tests.equal(query(".excavate"), null, "不渲染残缺的机制");
+      });
+    });
+  });
+
+  SY.tests.suite("v2 谱系发掘：存档不可用时仍能结算", function () {
+    const previousStorage = SY.storage;
+    SY.storage = {
+      read: function () {
+        return null;
+      },
+      write: function () {
+        throw new Error("存储不可用");
+      },
+    };
+    try {
+      withFreshState(function () {
+        enterNietzscheInteraction();
+        pressKey("1");
+        pressKey("1");
+        pressKey("1");
+        pressKey("2");
+        pressKey("1");
+        pressKey("1");
+        requireNode(".excavate__continue", "应有收下谱系的按钮").click();
+        requireNode(".dialogue-round", "存档失败不阻止流程");
+        SY.tests.assert(SY.gates.record(SY.state.current(), "nietzsche").interaction,
+          "内存中的机制记录仍然生效");
+      });
+    } finally {
+      SY.storage = previousStorage;
+    }
+  });
 })();
