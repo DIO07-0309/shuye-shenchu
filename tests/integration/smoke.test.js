@@ -1160,4 +1160,231 @@
       SY.storage = previousStorage;
     }
   });
+  /* ---------- v2 机制：起草法条 ---------- */
+
+  function enterRousseauInteraction() {
+    SY.router.go("gate", { gateId: "rousseau" });
+    requireNode(".gate-intro .btn", "门内引言应有继续按钮").click();
+    walkTopicsUntil(".interaction-screen");
+  }
+
+  function clauseData() {
+    return SY.gateById("rousseau").interaction;
+  }
+
+  function pickClause(partId, optionId) {
+    const selector = '.clause-option[data-part="' + partId + '"][data-option-id="' +
+      optionId + '"]';
+    requireNode(selector, "应有条款「" + optionId + "」").click();
+  }
+
+  function clauseSelection(ids) {
+    return { subject: ids[0], predicate: ids[1], proviso: ids[2] };
+  }
+
+  const CLAUSE_WEAK = ["government", "delegate", "emergency"];
+  const CLAUSE_STRONG = ["sovereign", "general-will", "public-debate"];
+
+  function pickAll(ids) {
+    pickClause("subject", ids[0]);
+    pickClause("predicate", ids[1]);
+    pickClause("proviso", ids[2]);
+  }
+
+  SY.tests.suite("v2 法条：三段选齐，实时预览，确认后结算一次", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        enterRousseauInteraction();
+        const data = clauseData();
+        requireNode(".clause", "起草法条应渲染");
+        SY.tests.equal(document.querySelectorAll(".clause-option").length,
+          data.parts.subject.length + data.parts.predicate.length + data.parts.proviso.length,
+          "所有条款都可选");
+        const confirm = requireNode(".clause__confirm", "应有确认按钮");
+        SY.tests.equal(confirm.disabled, true, "未选齐时不能落笔");
+        SY.tests.assert(query(".clause__article-text").textContent.indexOf("……") !== -1,
+          "未选时草案留白");
+
+        pickAll(CLAUSE_WEAK);
+        const weak = clauseSelection(CLAUSE_WEAK);
+        const weakScore = SY.interactions.supportScore(weak, data.support);
+        SY.tests.equal(query(".clause__article-text").textContent,
+          SY.interactions.composeClause(weak, data.parts), "实时拼出法条");
+        SY.tests.equal(query(".clause__support-value").textContent,
+          Math.round(weakScore) + "%", "显示支持率");
+        SY.tests.assert(weakScore < 50, "弱草案支持率不足半数");
+        SY.tests.equal(query(".clause__reaction").textContent, "这就是你的公意？",
+          "低支持率时卢梭嘲讽");
+        SY.tests.equal(confirm.disabled, false, "选齐后可以落笔");
+
+        pickAll(CLAUSE_STRONG);
+        const strong = clauseSelection(CLAUSE_STRONG);
+        const strongScore = SY.interactions.supportScore(strong, data.support);
+        SY.tests.assert(strongScore >= 50, "强草案支持率过半");
+        SY.tests.equal(query(".clause__support-value").textContent,
+          Math.round(strongScore) + "%", "支持率随选择更新");
+        SY.tests.equal(query(".clause__reaction").classList.contains("is-mocking"), false,
+          "支持率过半时不再嘲讽");
+        SY.tests.equal(SY.gates.record(SY.state.current(), "rousseau").interaction, null,
+          "落笔之前不结算");
+
+        confirm.click();
+        const record = SY.gates.record(SY.state.current(), "rousseau").interaction;
+        SY.tests.assert(record, "落笔后写入门记录");
+        SY.tests.equal(record.type, "clause", "记录机制类型");
+        SY.tests.equal(record.result.flags[0], "clause-affirmed", "高支持率写入认肯旗帜");
+        SY.tests.equal(SY.state.current().marks.contract, 2, "契约印记结算");
+        SY.tests.assert(record.summary.indexOf("公意支持率") !== -1, "摘要记下支持率");
+        requireNode(".clause__result.is-visible", "落笔后展示结果");
+
+        requireNode(".clause__continue", "应有收下法条的按钮").click();
+        requireNode(".dialogue-round", "结算后进入第一轮辩经");
+        SY.tests.equal(SY.state.current().marks.contract, 2, "只结算一次");
+      });
+    });
+  });
+
+  SY.tests.suite("v2 法条：数字键起草，低支持率写入争讼旗帜", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        enterRousseauInteraction();
+        pressKey("2");
+        pressKey("5");
+        pressKey("9");
+        const selection = { subject: "government", predicate: "delegate", proviso: "emergency" };
+        const data = clauseData();
+        SY.tests.equal(query(".clause__article-text").textContent,
+          SY.interactions.composeClause(selection, data.parts), "数字键拼出法条");
+        SY.tests.equal(query(".clause__support-value").textContent,
+          Math.round(SY.interactions.supportScore(selection, data.support)) + "%",
+          "数字键更新支持率");
+        pressKey("Enter");
+        const record = SY.gates.record(SY.state.current(), "rousseau").interaction;
+        SY.tests.assert(record, "Enter 落笔");
+        SY.tests.equal(record.result.flags[0], "clause-contested", "低支持率写入争讼旗帜");
+        SY.tests.equal(SY.state.current().marks.contract, 1, "争讼草案只给一点契约印记");
+        SY.tests.equal(SY.state.current().marks.critique, 1, "争讼草案留下批判印记");
+        pressKey("Enter");
+        requireNode(".dialogue-round", "Enter 收下结果");
+      });
+    });
+  });
+
+  SY.tests.suite("v2 法条：略过此节不结算", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        enterRousseauInteraction();
+        pickClause("subject", CLAUSE_STRONG[0]);
+        pressKey("Escape");
+        requireNode(".dialogue-round", "Esc 跳过后进入第一轮");
+        SY.tests.equal(SY.gates.record(SY.state.current(), "rousseau").interaction, null,
+          "跳过不写机制记录");
+        SY.tests.equal(SY.state.current().flags["clause-affirmed"], undefined,
+          "跳过不写认肯旗帜");
+      });
+    });
+  });
+
+  SY.tests.suite("v2 法条：进行到一半刷新不重复结算", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        const gate = SY.gateById("rousseau");
+        let finished = 0;
+        const next = function () {
+          finished += 1;
+        };
+        SY.screens.interaction.render(gate, next);
+        requireNode(".clause", "首次渲染法条");
+        pickClause("subject", CLAUSE_WEAK[0]);
+        pickClause("predicate", CLAUSE_WEAK[1]);
+
+        SY.screens.interaction.render(gate, next);
+        requireNode(".clause", "刷新后重新渲染");
+        SY.tests.equal(document.querySelectorAll('.clause-option[aria-pressed="true"]').length,
+          0, "刷新后重新起草");
+        pickAll(CLAUSE_STRONG);
+        requireNode(".clause__confirm", "应有确认按钮").click();
+        requireNode(".clause__continue", "应有收下按钮").click();
+        SY.tests.equal(finished, 1, "结算后继续一次");
+        SY.tests.equal(SY.state.current().marks.contract, 2, "只结算一次");
+
+        SY.screens.interaction.render(gate, next);
+        SY.tests.equal(finished, 2, "已完成后直接继续");
+        SY.tests.equal(SY.state.current().marks.contract, 2, "再进入不重复结算");
+      });
+    });
+  });
+
+  SY.tests.suite("v2 法条：减少动态时支持率一步到位", function () {
+    const previousMatchMedia = window.matchMedia;
+    window.matchMedia = function (query) {
+      return { matches: query.indexOf("prefers-reduced-motion") !== -1, media: query };
+    };
+    try {
+      withMemoryStorage(function () {
+        withFreshState(function () {
+          let entered = false;
+          SY.screens.interaction.render(SY.gateById("rousseau"), function () {
+            entered = true;
+          });
+          requireNode(".clause", "机制应渲染");
+          SY.tests.assert(query(".clause--instant"), "减少动态时不做过渡");
+          pickClause("subject", CLAUSE_STRONG[0]);
+          const expected = Math.round(SY.interactions.supportScore(
+            { subject: CLAUSE_STRONG[0] }, clauseData().support));
+          SY.tests.equal(query(".clause__meter-fill").style.width, expected + "%",
+            "支持率条直接到位");
+          query(".interaction__skip").click();
+          SY.tests.equal(entered, true, "跳过后继续");
+        });
+      });
+    } finally {
+      window.matchMedia = previousMatchMedia;
+    }
+  });
+
+  SY.tests.suite("v2 法条：数据缺字段时直接放行", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        const gate = SY.gateById("rousseau");
+        const previousInteraction = gate.interaction;
+        let finished = 0;
+        try {
+          gate.interaction = { type: "clause", title: "残缺的法条" };
+          SY.screens.interaction.render(gate, function () {
+            finished += 1;
+          });
+        } finally {
+          gate.interaction = previousInteraction;
+        }
+        SY.tests.equal(finished, 1, "缺条款时直接继续");
+        SY.tests.equal(query(".clause"), null, "不渲染残缺的机制");
+      });
+    });
+  });
+
+  SY.tests.suite("v2 法条：存档不可用时仍能结算", function () {
+    const previousStorage = SY.storage;
+    SY.storage = {
+      read: function () {
+        return null;
+      },
+      write: function () {
+        throw new Error("存储不可用");
+      },
+    };
+    try {
+      withFreshState(function () {
+        enterRousseauInteraction();
+        pickAll(CLAUSE_STRONG);
+        requireNode(".clause__confirm", "应有确认按钮").click();
+        requireNode(".clause__continue", "应有收下按钮").click();
+        requireNode(".dialogue-round", "存档失败不阻止流程");
+        SY.tests.assert(SY.gates.record(SY.state.current(), "rousseau").interaction,
+          "内存中的机制记录仍然生效");
+      });
+    } finally {
+      SY.storage = previousStorage;
+    }
+  });
 })();

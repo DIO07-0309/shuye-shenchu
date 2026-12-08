@@ -74,6 +74,42 @@
         setsFlag: "knows-general-will",
       },
     ],
+    interaction: {
+      type: "clause",
+      title: "起草法条",
+      prompt: "三段各选一项，拼出一条法律；看公意是否站在你这边。",
+      parts: {
+        subject: [
+          { id: "sovereign", text: "主权者" },
+          { id: "government", text: "政府" },
+          { id: "magistrates", text: "执政官" },
+        ],
+        predicate: [
+          { id: "general-will", text: "只能以公意为凭，制定普遍的法律" },
+          { id: "delegate", text: "可以选少数贤人代为立法" },
+          { id: "obey-assembly", text: "必须服从公民大会的每一次表决" },
+        ],
+        proviso: [
+          { id: "public-debate", text: "但一切法律须经公开辩论" },
+          { id: "property", text: "但不许触动富人的产业" },
+          { id: "emergency", text: "但危急时可由一人暂停法律" },
+        ],
+      },
+      support: {
+        base: 35,
+        weights: {
+          "sovereign": 15,
+          "government": -5,
+          "magistrates": -10,
+          "general-will": 20,
+          "delegate": -10,
+          "obey-assembly": 0,
+          "public-debate": 10,
+          "property": -5,
+          "emergency": -15,
+        },
+      },
+    },
     rounds: [
       {
         speaker: "卢梭",

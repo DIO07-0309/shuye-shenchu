@@ -347,6 +347,77 @@
     });
   });
 
+  SY.tests.suite("起草法条：支持率累加、夹取与未知选项", function () {
+    const support = { base: 40, weights: { a: 10, b: -5 } };
+    SY.tests.equal(SY.interactions.supportScore({ subject: "a" }, support), 50, "选项加分");
+    SY.tests.equal(SY.interactions.supportScore({ subject: "b" }, support), 35, "选项减分");
+    SY.tests.equal(SY.interactions.supportScore({ subject: "unknown" }, support), 40,
+      "未知选项不加分");
+    SY.tests.equal(SY.interactions.supportScore({ subject: "a", predicate: "b" }, support), 45,
+      "多段选项累加");
+    SY.tests.equal(SY.interactions.supportScore({}, support), 40, "未选时取基础支持率");
+    SY.tests.equal(SY.interactions.supportScore(null, support), 40, "空选择不崩溃");
+    SY.tests.equal(SY.interactions.supportScore({ subject: "a" }, null), 0, "缺支持率数据时为零");
+    SY.tests.equal(SY.interactions.supportScore({ subject: "a" },
+      { base: 95, weights: { a: 10 } }), 100, "超过 100 时夹取到 100");
+    SY.tests.equal(SY.interactions.supportScore({ subject: "b" },
+      { base: 2, weights: { b: -5 } }), 0, "低于 0 时夹取到 0");
+    SY.tests.equal(SY.interactions.supportScore({ subject: "a" },
+      { base: 40, weights: { a: "10" } }), 40, "非数字权重被忽略");
+
+    const snapshot = JSON.stringify(support);
+    SY.interactions.supportScore({ subject: "a" }, support);
+    SY.tests.equal(JSON.stringify(support), snapshot, "纯函数不修改输入");
+    SY.tests.equal(SY.interactions.has("clause"), true, "起草法条已登记为机制");
+  });
+
+  function bestOrWorstSelection(parts, weights, takeBest) {
+    const selection = {};
+    Object.keys(parts).forEach(function (partId) {
+      const sorted = parts[partId].slice().sort(function (left, right) {
+        return (weights[right.id] || 0) - (weights[left.id] || 0);
+      });
+      selection[partId] = takeBest ? sorted[0].id : sorted[sorted.length - 1].id;
+    });
+    return selection;
+  }
+
+  SY.tests.suite("起草法条：卢梭门的机制数据完整", function () {
+    const gate = SY.gateById("rousseau");
+    const data = gate && gate.interaction;
+    SY.tests.equal(data && data.type, "clause", "卢梭门配置起草法条");
+    const parts = data.parts || {};
+    const ids = [];
+    ["subject", "predicate", "proviso"].forEach(function (partId) {
+      const options = parts[partId];
+      SY.tests.assert(Array.isArray(options) && options.length >= 2,
+        "第「" + partId + "」段至少两项");
+      options.forEach(function (option) {
+        SY.tests.assert(option.id && option.text, "第「" + partId + "」段的选项完整");
+        ids.push(option.id);
+      });
+    });
+    SY.tests.equal(ids.filter(function (id, index) {
+      return ids.indexOf(id) === index;
+    }).length, ids.length, "选项 id 不重复");
+
+    const weights = data.support.weights;
+    Object.keys(weights).forEach(function (id) {
+      SY.tests.assert(ids.indexOf(id) !== -1, "权重只指向已知选项：" + id);
+    });
+    const best = bestOrWorstSelection(parts, weights, true);
+    const worst = bestOrWorstSelection(parts, weights, false);
+    SY.tests.assert(SY.interactions.supportScore(best, data.support) >= 50,
+      "存在支持率过半的组合");
+    SY.tests.assert(SY.interactions.supportScore(worst, data.support) < 50,
+      "存在支持率低于半数的组合，卢梭才有机会嘲讽");
+
+    const partial = SY.interactions.composeClause({ subject: parts.subject[0].id }, parts);
+    SY.tests.assert(partial.indexOf("……") !== -1, "缺选的一段留作省略号");
+    const whole = SY.interactions.composeClause(best, parts);
+    SY.tests.equal(whole.indexOf("……"), -1, "选齐后拼出完整法条");
+  });
+
   SY.tests.suite("机制调度：存档不可用时仍能结算", function () {
     const previousStorage = SY.storage;
     SY.storage = {

@@ -2059,6 +2059,235 @@
   }
 }
 
+/* ---------- 门内机制 · 起草法条 ---------- */
+.clause {
+  margin-top: 1.4rem;
+}
+
+.clause__article {
+  padding: 1rem 1.15rem;
+  border: 1px solid rgba(91, 78, 61, 0.35);
+  border-top: 3px double rgba(156, 58, 38, 0.45);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(169, 138, 79, 0.12), transparent 60%),
+    rgba(255, 252, 244, 0.4);
+}
+
+.clause__article-kicker {
+  font-size: 0.66rem;
+  letter-spacing: 0.24em;
+  color: var(--vermilion);
+}
+
+.clause__article-text {
+  margin-top: 0.55rem;
+  min-height: 3.2em;
+  font-family: var(--kai);
+  font-size: 1.04rem;
+  line-height: 2;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+
+.clause__support {
+  margin-top: 1rem;
+}
+
+.clause__support-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.clause__support-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  color: var(--ink-faint);
+}
+
+.clause__support-value {
+  font-family: var(--latin);
+  font-size: 1.15rem;
+  color: var(--vermilion);
+}
+
+.clause__meter {
+  position: relative;
+  height: 0.55rem;
+  margin-top: 0.35rem;
+  overflow: hidden;
+  border: 1px solid rgba(91, 78, 61, 0.4);
+  background: rgba(91, 78, 61, 0.08);
+}
+
+.clause__meter-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold), var(--jade));
+  transition: width 320ms var(--ease-out);
+}
+
+.clause__meter-fill[data-low="true"] {
+  background: linear-gradient(90deg, var(--vermilion), var(--vermilion-deep));
+}
+
+.clause__reaction {
+  margin-top: 0.45rem;
+  min-height: 1.6em;
+  font-family: var(--kai);
+  font-size: 0.9rem;
+  letter-spacing: 0.05em;
+  color: var(--ink-faint);
+}
+
+.clause__reaction.is-mocking {
+  color: var(--vermilion);
+}
+
+.clause__parts {
+  margin-top: 0.9rem;
+}
+
+.clause-part {
+  margin-top: 0.9rem;
+}
+
+.clause-part__label {
+  font-size: 0.7rem;
+  font-weight: 400;
+  letter-spacing: 0.22em;
+  color: var(--ink-faint);
+}
+
+.clause-part__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+
+.clause-option {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  padding: 0.5rem 0.8rem;
+  text-align: left;
+  background: transparent;
+  border: 1px solid rgba(91, 78, 61, 0.35);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: background 180ms var(--ease-out), border-color 180ms var(--ease-out);
+}
+
+.clause-option:hover:not(:disabled),
+.clause-option:focus-visible {
+  background: rgba(255, 252, 244, 0.55);
+  border-color: var(--vermilion);
+}
+
+.clause-option[aria-pressed="true"] {
+  border-color: var(--vermilion);
+  background: rgba(156, 58, 38, 0.08);
+}
+
+.clause-option[aria-pressed="true"] .clause-option__index {
+  color: var(--vermilion);
+}
+
+.clause-option:disabled {
+  cursor: default;
+  opacity: 0.72;
+}
+
+.clause-option__index {
+  font-family: var(--latin);
+  font-size: 0.72rem;
+  color: var(--ink-faint);
+}
+
+.clause-option__text {
+  font-family: var(--kai);
+  font-size: 0.95rem;
+  letter-spacing: 0.05em;
+}
+
+.clause__keyhint {
+  margin-top: 0.8rem;
+  text-align: center;
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  color: var(--ink-faint);
+}
+
+.clause__actions {
+  margin-top: 0.9rem;
+}
+
+.clause__confirm:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.clause__result {
+  display: none;
+  margin-top: 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid rgba(169, 138, 79, 0.5);
+  background: rgba(169, 138, 79, 0.06);
+}
+
+.clause__result.is-visible {
+  display: block;
+  animation: ink-in 420ms var(--ease-out) both;
+}
+
+.clause__result-kicker {
+  font-size: 0.66rem;
+  letter-spacing: 0.22em;
+  color: var(--gold);
+}
+
+.clause__result-title {
+  margin-top: 0.3rem;
+  font-family: var(--kai);
+  font-size: 1.05rem;
+  letter-spacing: 0.1em;
+  color: var(--ink);
+}
+
+.clause__result-line {
+  margin-top: 0.35rem;
+  font-family: var(--kai);
+  font-size: 0.92rem;
+  line-height: 1.9;
+  color: var(--ink-soft);
+}
+
+.clause__continue {
+  margin-top: 0.7rem;
+}
+
+/* 减少动态：支持率条与结果一步到位。 */
+.clause--instant .clause__meter-fill {
+  transition: none;
+}
+
+.clause--instant .clause__result.is-visible {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clause__meter-fill {
+    transition: none;
+  }
+
+  .clause__result.is-visible {
+    animation: none;
+  }
+}
+
 /* ---------- 小屏适配 ---------- */
 @media (max-width: 560px) {
   .masthead {
