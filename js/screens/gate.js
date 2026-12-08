@@ -183,9 +183,16 @@
   const STAKE_AFTER_ROUND = 2;
 
   function stakeDue(gate, record) {
-    return record.round >= STAKE_AFTER_ROUND &&
-      record.round < gate.rounds.length &&
-      Boolean(SY.stakes.pending(SY.state.current(), gate));
+    if (!SY.stakes.pending(SY.state.current(), gate)) {
+      return false;
+    }
+    /* 代价插在第二轮之后；短门（例如恰好两轮）在末轮之后、判词之前补上，
+       不能被 record.round < gate.rounds.length 的边界吞掉。 */
+    const afterRound = Math.min(STAKE_AFTER_ROUND, gate.rounds.length);
+    const atShortGateEnd = gate.rounds.length <= STAKE_AFTER_ROUND &&
+      record.round === gate.rounds.length;
+    return record.round >= afterRound &&
+      (record.round < gate.rounds.length || atShortGateEnd);
   }
 
   function renderStake(gate) {

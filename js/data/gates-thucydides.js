@@ -207,6 +207,7 @@
             marks: { tragedy: 2, power: 2 },
             flag: "milos-resist",
             note: "我主张米洛斯人抵抗。",
+            requires: { flags: ["knows-sicily"] },
             reply: [
               "是的，修昔底德后来写道：他们赌的是命运。结果，雅典人屠杀了男子，奴役了妇孺。",
               "但后世记住的不是雅典的胜利，而是他们的凶残，和我们这句“强者做他们能做的”。",
@@ -262,6 +263,7 @@
             marks: { reason: 2, contract: 2 },
             flag: "democracy-flaw",
             note: "我认为雅典失败与民主决策的缺陷有关。",
+            requires: { flags: ["knows-pericles"] },
             reply: [
               "你说中了我的意思。伯里克利死后，雅典人不再有真正的领袖，只剩下一群讨好他们的人。",
               "民主的好处是自由，坏处是，自由的人也常常不愿听坏消息。",
@@ -309,6 +311,16 @@
         requires: { flags: ["democracy-flaw"] },
         title: "民主的诊断者",
         text: "你看到民主的脆弱：自由人容易被激情说服。修昔底德也许会同意你，但他同样承认，正是这种自由让雅典值得被记住。诊断不等于放弃。",
+      },
+      {
+        requires: { flags: ["milos-saved-people"] },
+        title: "带走活人的人",
+        text: "你选择让妇孺上船。米洛斯从此只剩雅典人写的版本，可那些没有回头的人还活着。修昔底德也许会问：历史与生命，哪一个更像证据？他没有替你回答。",
+      },
+      {
+        requires: { flags: ["milos-saved-record"] },
+        title: "守住记录的人",
+        text: "你选择搬走史稿与证词。城中的哭声没有被船带走，却被写进了后来人的阅读。写下来的不等于救下来的；可没有写下来，连追问都没有入口。",
       },
     ],
     verdict: {

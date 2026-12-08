@@ -87,9 +87,9 @@
     SY.router.go("ending");
   }
 
+  /* 可见性与可进入性共用同一条解锁规则，避免“看得见却进不去”。 */
   function isHiddenRevealed(gate) {
-    const state = SY.state.current();
-    return gate.hidden && (state.marks.beauty >= 3 || SY.gates.completedMainCount(state) >= 3);
+    return gate.hidden && SY.gates.unlocked(SY.state.current(), gate);
   }
 
   function renderGateNode(gate) {

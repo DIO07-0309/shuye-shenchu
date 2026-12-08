@@ -38,8 +38,8 @@
     if (event.defaultPrevented || isTypingTarget(event.target)) {
       return;
     }
-    if (event.key === "Escape") {
-      SY.screens.help.close();
+    /* 说明浮层打开时，键盘交给浮层自己处理（Esc 关闭、焦点归还）。 */
+    if (document.querySelector(".help-backdrop")) {
       return;
     }
     if (selectChoiceByNumber(event)) {

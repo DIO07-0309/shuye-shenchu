@@ -126,9 +126,9 @@
     const merged = Object.assign(fresh, saved);
     merged.version = VERSION;
     merged.marks = mergeMarks(saved.marks);
-    merged.flags = isObject(saved.flags) ? saved.flags : {};
-    merged.quotes = Array.isArray(saved.quotes) ? saved.quotes : [];
-    merged.endingsSeen = Array.isArray(saved.endingsSeen) ? saved.endingsSeen : [];
+    merged.flags = isObject(saved.flags) ? Object.assign({}, saved.flags) : {};
+    merged.quotes = Array.isArray(saved.quotes) ? saved.quotes.slice() : [];
+    merged.endingsSeen = Array.isArray(saved.endingsSeen) ? saved.endingsSeen.slice() : [];
     merged.startedAt = startedAt;
     merged.gates = mergeGates(saved.gates);
     merged.thoughts = mergeThoughts(saved.thoughts);
@@ -166,7 +166,11 @@
     if (!stateToSave) {
       return;
     }
-    SY.storage.write(STORAGE_KEY, JSON.stringify(stateToSave));
+    try {
+      SY.storage.write(STORAGE_KEY, JSON.stringify(stateToSave));
+    } catch (error) {
+      /* 序列化或存储失败不应打断游戏流程。 */
+    }
   }
 
   function reset() {

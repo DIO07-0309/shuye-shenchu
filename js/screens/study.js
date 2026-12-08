@@ -91,7 +91,7 @@
   function renderCard(state, card, unlockedIds, origin) {
     const isUnlocked = unlockedIds.indexOf(card.id) !== -1;
     const isActive = SY.thoughts.hasActive(state, card.id);
-    const isFull = !isActive && state.thoughts.active.length >= SY.thoughts.MAX_ACTIVE;
+    const isFull = !isActive && SY.thoughts.activeCount(state) >= SY.thoughts.MAX_ACTIVE;
     const cardNode = dom.el("article", "thought-card" +
       (isUnlocked ? "" : " thought-card--locked") +
       (isActive ? " thought-card--active" : ""));

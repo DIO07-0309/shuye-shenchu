@@ -70,6 +70,13 @@
     });
   }
 
+  /* 旧存档里可能残留已不存在的卡片编号：只数仍被目录认识的。 */
+  function activeCount(state) {
+    return thoughtsOf(state).active.filter(function (id) {
+      return Boolean(cardById(id));
+    }).length;
+  }
+
   /* 激活或取消一张卡，成功返回 true。
      锁定的卡、或已内化两张时的第三张，返回 false。 */
   function toggle(state, id) {
@@ -84,7 +91,7 @@
       removeFlag(state, card);
       return true;
     }
-    if (!isUnlocked(state, id) || thoughts.active.length >= MAX_ACTIVE) {
+    if (!isUnlocked(state, id) || activeCount(state) >= MAX_ACTIVE) {
       return false;
     }
     thoughts.active.push(id);
@@ -109,6 +116,7 @@
     cards: cards,
     sync: sync,
     unlocked: unlocked,
+    activeCount: activeCount,
     toggle: toggle,
     hasActive: hasActive,
   };

@@ -14,7 +14,7 @@
       return null;
     }
     const record = SY.state.gateRecord(gate.id, state);
-    return record.stakeChoice ? null : gate.stake;
+    return record.stakeChoice != null ? null : gate.stake;
   }
 
   function findOption(stake, optionId) {

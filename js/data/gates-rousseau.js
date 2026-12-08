@@ -89,6 +89,7 @@
             marks: { contract: 3, reason: 1 },
             flag: "general-will-faith",
             note: "我相信公意可以调和自由与秩序。",
+            requires: { flags: ["knows-general-will"] },
             reply: [
               "对。因为每个人都是主权者的一部分，法律是我们共同制定的，所以服从法律不等于服从别人。",
               "当然，前提是：法律真的代表公意，而不是某个人或某个派系的意思。",
@@ -218,6 +219,7 @@
             marks: { contract: 2, power: 1, tragedy: 1 },
             flag: "civil-religion",
             note: "我支持公民宗教，认为它是共和国的黏合剂。",
+            requires: { flags: ["knows-legislator"] },
             reply: [
               "谢谢。但也请注意：我说过，它的条款必须由主权者规定，而且必须宽容。若宗教变成排斥，它就不再是公民宗教，而是暴政。",
               "这界限，比看上去更难守住。",
@@ -310,6 +312,16 @@
         requires: { flags: ["public-reason"] },
         title: "公开理由的辩护人",
         text: "你要求公意经得起公开的检验。这比相信公意更难：它意味着你愿意让别人反驳你。启蒙的本义就是公开运用理性，你把它用在了立法上。",
+      },
+      {
+        requires: { flags: ["radical-law"] },
+        title: "落笔的人",
+        text: "你选择了立刻立法。公意不是人人都满意，你很快就明白了这一点。把土地还给穷人，也许会流血；但不还，秩序就一直由沉默的人付账。你愿意让哪一笔账先被看见？",
+      },
+      {
+        requires: { flags: ["gentle-petition"] },
+        title: "写请愿书的人",
+        text: "你选择了温和的请愿。秩序保住了，穷人的代表鞠躬退下。卢梭没有责备你，只提醒你：每一个没有说出口的穷人，都在替这份秩序付账。体面有时是最慢的暴力。",
       },
     ],
     verdict: {

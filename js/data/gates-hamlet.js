@@ -135,6 +135,7 @@
             marks: { reason: 3, beauty: 1 },
             flag: "hamlet-proof",
             note: "我建议哈姆雷特用戏剧试探叔父。",
+            requires: { flags: ["knows-mousetrap"] },
             reply: [
               "用戏演一场谋杀！这主意像一扇窗。眼睛可以骗人，可一个被刺中的良心会自己开口。",
               "不过，如果戏演完了他还是无辜呢？如果是我多疑呢？",
@@ -212,6 +213,7 @@
             marks: { beauty: 3, contract: 1 },
             flag: "hamlet-care",
             note: "我提醒哈姆雷特去关心奥菲利娅。",
+            requires: { flags: ["knows-ophelia"] },
             reply: [
               "奥菲利娅……我让她失望了。我该对她说真话，可我连自己的真心都不敢看。",
               "谢谢。你是第一个不谈复仇、只谈活人的人。",
@@ -300,6 +302,16 @@
         requires: { flags: ["hamlet-act"] },
         title: "行动的王子",
         text: "你要哈姆雷特动手。这让他摆脱了拖延，也可能让他变成克劳狄斯。复仇剧最古老的问题就在这里：为了正义而使用暴力，你如何保证自己不会成为下一个暴君？",
+      },
+      {
+        requires: { flags: ["told-gertrude"] },
+        title: "对王后说实话的人",
+        text: "你让王后知道了真相，也让她知道自己不是无辜的旁观者。她也许崩溃，也许终于清醒。真话在宫廷里像一把没有鞘的刀：你递给了她，也递给了敌人。",
+      },
+      {
+        requires: { flags: ["spared-gertrude"] },
+        title: "替王后留白的人",
+        text: "你没有说出那几个字，把良心留给她自己面对。她也许继续被蒙在鼓里，也许早已知道。仁慈与逃避，有时只隔着一层帘子。",
       },
     ],
     verdict: {

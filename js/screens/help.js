@@ -9,6 +9,9 @@
   const dom = SY.dom;
   const screens = (SY.screens = SY.screens || {});
 
+  /* 打开浮层的元素：关闭时把焦点还给它。 */
+  let opener = null;
+
   const HELP_ENTRIES = [
     ["六枚印记", "每一次选择都会在悲剧、权力、理性、契约、谱系、审美六枚印记上留下分值；结局的谱系图由此绘成。"],
     ["回响", "标有“回响”的选项，是因为你在前面的门里说过的话。经典之间彼此回响，你的立场也会被后来的人追问。"],
@@ -22,6 +25,7 @@
     if (document.querySelector(".help-backdrop")) {
       return;
     }
+    opener = document.activeElement;
     const backdrop = dom.el("div", "help-backdrop");
     const panel = buildPanel();
     backdrop.appendChild(panel);
@@ -31,9 +35,18 @@
       }
     });
     document.body.appendChild(backdrop);
+    document.addEventListener("keydown", handleKeydown);
     const closeButton = panel.querySelector("button");
     if (closeButton) {
       closeButton.focus();
+    }
+  }
+
+  /* 浮层打开时由它自己接管 Esc，全局键盘处理会主动让路。 */
+  function handleKeydown(event) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      close();
     }
   }
 
@@ -59,9 +72,15 @@
 
   function close() {
     const backdrop = document.querySelector(".help-backdrop");
-    if (backdrop) {
-      backdrop.remove();
+    if (!backdrop) {
+      return;
     }
+    backdrop.remove();
+    document.removeEventListener("keydown", handleKeydown);
+    if (opener && typeof opener.focus === "function") {
+      opener.focus();
+    }
+    opener = null;
   }
 
   screens.help = { open: open, close: close };
