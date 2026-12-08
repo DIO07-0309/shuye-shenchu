@@ -263,6 +263,15 @@
     SY.tests.assert(outcomes.indexOf(true) !== -1, "至少一种发言能让动议通过");
     SY.tests.assert(outcomes.indexOf(false) !== -1, "至少一种发言能让动议被否决");
 
+    /* 每段发言的投票效果必须与它的修辞一致；新增发言时这里会强制补上断言。 */
+    const expected = { empire: true, justice: false, prudence: false };
+    data.speeches.forEach(function (speech) {
+      SY.tests.equal(SY.interactions.tally(data.electorate, speech.shift).passed,
+        expected[speech.id], "发言「" + speech.id + "」的结果与修辞一致");
+    });
+    SY.tests.assert(data.outcomes.reject.summary.indexOf("架空") !== -1,
+      "否决摘要标明架空");
+
     SY.tests.assert(data.outcomes.pass.text && data.outcomes.reject.text,
       "两种结果都有结果段落");
     SY.tests.assert(data.outcomes.pass.flag && data.outcomes.reject.flag,
