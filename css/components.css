@@ -2508,6 +2508,272 @@
   }
 }
 
+/* ---------- 门内机制 · 花园布置 ---------- */
+.garden {
+  margin-top: 1.4rem;
+}
+
+/* 三个位置像三块花圃：虚线为界，摆上花木后描金。 */
+.garden__scene {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.garden-plot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-height: 7.5rem;
+  padding: 0.9rem 0.7rem 0.7rem;
+  border: 1px dashed rgba(91, 78, 61, 0.45);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(ellipse at 50% 100%, rgba(64, 89, 74, 0.10), transparent 60%),
+    rgba(255, 252, 244, 0.28);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 220ms var(--ease-out), background 220ms var(--ease-out),
+              transform 220ms var(--ease-out);
+}
+
+.garden-plot::before {
+  content: "";
+  position: absolute;
+  inset: auto 18% 0.55rem;
+  border-top: 1px solid rgba(91, 78, 61, 0.25);
+}
+
+.garden-plot:hover,
+.garden-plot:focus-visible {
+  border-color: rgba(169, 138, 79, 0.8);
+  outline: none;
+  transform: translateY(-1px);
+}
+
+.garden-plot.has-element {
+  border-style: solid;
+  border-color: rgba(169, 138, 79, 0.6);
+  background:
+    radial-gradient(ellipse at 50% 100%, rgba(169, 138, 79, 0.18), transparent 60%),
+    rgba(255, 252, 244, 0.5);
+}
+
+.garden-plot:disabled {
+  cursor: default;
+  transform: none;
+  opacity: 0.75;
+}
+
+.garden-plot__label {
+  font-size: 0.66rem;
+  letter-spacing: 0.18em;
+  color: var(--ink-faint);
+}
+
+.garden-plot__element {
+  margin-top: auto;
+  font-family: var(--kai);
+  font-size: 1rem;
+  letter-spacing: 0.12em;
+  color: var(--ink);
+}
+
+.garden-plot.has-element .garden-plot__element {
+  color: var(--gold);
+}
+
+/* 花木：托盘里的木牌，选中时描金。 */
+.garden__tray {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+}
+
+.garden-element {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid rgba(91, 78, 61, 0.4);
+  border-radius: var(--radius);
+  background: rgba(255, 252, 244, 0.32);
+  font-family: var(--kai);
+  font-size: 0.92rem;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: border-color 180ms var(--ease-out), background 180ms var(--ease-out);
+}
+
+.garden-element:hover:not(:disabled),
+.garden-element:focus-visible {
+  border-color: rgba(169, 138, 79, 0.85);
+  outline: none;
+}
+
+.garden-element[aria-pressed="true"] {
+  border-color: var(--gold);
+  background: rgba(169, 138, 79, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(169, 138, 79, 0.35);
+}
+
+.garden-element.is-placed {
+  color: var(--gold);
+}
+
+.garden-element:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.garden-element__state {
+  font-size: 0.64rem;
+  letter-spacing: 0.12em;
+  color: var(--ink-faint);
+}
+
+/* 和谐度：一条细长的刻度尺。 */
+.garden__meter {
+  margin-top: 1rem;
+}
+
+.garden__meter-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  letter-spacing: 0.18em;
+  color: var(--ink-faint);
+}
+
+.garden__meter-value {
+  font-family: var(--latin);
+  font-size: 1rem;
+  color: var(--ink);
+}
+
+.garden__meter-bar {
+  position: relative;
+  height: 0.35rem;
+  margin-top: 0.35rem;
+  border: 1px solid rgba(91, 78, 61, 0.35);
+  background: rgba(91, 78, 61, 0.08);
+  overflow: hidden;
+}
+
+.garden__meter-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: linear-gradient(90deg, var(--jade), var(--gold));
+  transition: width 320ms var(--ease-out);
+}
+
+.garden__meter-fill[data-passed="true"] {
+  background: linear-gradient(90deg, var(--gold), var(--vermilion));
+}
+
+.garden__keyhint {
+  margin-top: 0.8rem;
+  text-align: center;
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  color: var(--ink-faint);
+}
+
+.garden__actions {
+  margin-top: 0.9rem;
+}
+
+.garden__confirm:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.garden__result {
+  display: none;
+  margin-top: 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid rgba(169, 138, 79, 0.5);
+  background: rgba(169, 138, 79, 0.06);
+}
+
+.garden__result.is-visible {
+  display: block;
+  animation: ink-in 420ms var(--ease-out) both;
+}
+
+.garden__result-kicker {
+  font-size: 0.66rem;
+  letter-spacing: 0.22em;
+  color: var(--gold);
+}
+
+.garden__result-title {
+  margin-top: 0.3rem;
+  font-family: var(--kai);
+  font-size: 1.05rem;
+  letter-spacing: 0.1em;
+  color: var(--ink);
+}
+
+.garden__result-line {
+  margin-top: 0.35rem;
+  font-family: var(--kai);
+  font-size: 0.92rem;
+  line-height: 1.9;
+  color: var(--ink-soft);
+}
+
+.garden__result-marks {
+  margin-top: 0.4rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.16em;
+  color: var(--vermilion);
+}
+
+.garden__continue {
+  margin-top: 0.7rem;
+}
+
+/* 减少动态：花圃与和谐度一步到位。 */
+.garden--instant .garden-plot,
+.garden--instant .garden-element {
+  transition: none;
+}
+
+.garden--instant .garden__meter-fill {
+  transition: none;
+}
+
+.garden--instant .garden__result.is-visible {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .garden-plot,
+  .garden-element {
+    transition: none;
+  }
+
+  .garden__meter-fill {
+    transition: none;
+  }
+
+  .garden__result.is-visible {
+    animation: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .garden__scene {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ---------- 小屏适配 ---------- */
 @media (max-width: 560px) {
   .masthead {

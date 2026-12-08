@@ -525,6 +525,106 @@
     SY.tests.equal(buried.buried.length, 3, "全部掩埋的总结");
   });
 
+  /* ---------- 花园布置 ---------- */
+
+  /* 枚举位置的全排列，用来穷举所有摆法。 */
+  function slotOrders(slotIds) {
+    if (slotIds.length <= 1) {
+      return [slotIds.slice()];
+    }
+    const orders = [];
+    slotIds.forEach(function (slotId, index) {
+      const rest = slotIds.slice(0, index).concat(slotIds.slice(index + 1));
+      slotOrders(rest).forEach(function (order) {
+        orders.push([slotId].concat(order));
+      });
+    });
+    return orders;
+  }
+
+  /* 把花木依次放进每个位置，返回所有摆法的和谐度。 */
+  function allHarmonies(data) {
+    return slotOrders(data.slots.map(function (slot) {
+      return slot.id;
+    })).map(function (order) {
+      const placement = {};
+      data.elements.forEach(function (element, index) {
+        placement[order[index]] = element.id;
+      });
+      return SY.interactions.harmonyScore(placement, data.elements);
+    });
+  }
+
+  SY.tests.suite("花园布置：和谐度累加、夹取与未知元素", function () {
+    const elements = [
+      { id: "tree", harmony: { left: 30, right: 10 } },
+      { id: "lamp", harmony: { left: 5, right: 30 } },
+    ];
+    SY.tests.equal(SY.interactions.harmonyScore({ left: "tree", right: "lamp" }, elements),
+      60, "和谐度累加");
+    SY.tests.equal(SY.interactions.harmonyScore({ left: "lamp", right: "tree" }, elements),
+      15, "错位则低");
+    SY.tests.equal(SY.interactions.harmonyScore({}, elements), 0, "空布置为零");
+    SY.tests.equal(SY.interactions.harmonyScore(null, elements), 0, "空布置不崩溃");
+    SY.tests.equal(SY.interactions.harmonyScore({ left: "ghost" }, elements), 0, "未知元素不计");
+    SY.tests.equal(SY.interactions.harmonyScore({ left: "tree" }, null), 0, "缺元素数据为零");
+    SY.tests.equal(SY.interactions.harmonyScore({ left: "tree" },
+      [{ id: "tree", harmony: { left: "30" } }]), 0, "非数字和谐值被忽略");
+    SY.tests.equal(SY.interactions.harmonyScore({ left: "tree" },
+      [{ id: "tree", harmony: { right: 30 } }]), 0, "没有对应位置的和谐值不计");
+
+    const heavy = [
+      { id: "a", harmony: { one: 80 } },
+      { id: "b", harmony: { two: 80 } },
+    ];
+    SY.tests.equal(SY.interactions.harmonyScore({ one: "a", two: "b" }, heavy), 100,
+      "超过 100 时夹取到 100");
+    SY.tests.equal(SY.interactions.harmonyScore({ one: "a" },
+      [{ id: "a", harmony: { one: -10 } }]), 0, "低于 0 时夹取到 0");
+
+    const snapshot = JSON.stringify(elements);
+    SY.interactions.harmonyScore({ left: "tree", right: "lamp" }, elements);
+    SY.tests.equal(JSON.stringify(elements), snapshot, "纯函数不修改输入");
+    SY.tests.equal(SY.interactions.has("garden"), true, "花园布置已登记为机制");
+  });
+
+  SY.tests.suite("花园布置：席勒门的机制数据完整", function () {
+    const gate = SY.gateById("schiller");
+    const data = gate && gate.interaction;
+    SY.tests.equal(data && data.type, "garden", "席勒门配置花园布置");
+    SY.tests.assert(data.title && data.prompt, "有标题与提示");
+    SY.tests.equal(data.slots.length, 3, "恰有三个位置");
+    SY.tests.equal(data.elements.length, 3, "恰有三件花木");
+
+    const slotIds = data.slots.map(function (slot) {
+      return slot.id;
+    });
+    SY.tests.equal(slotIds.filter(function (id, index) {
+      return slotIds.indexOf(id) === index;
+    }).length, slotIds.length, "位置 id 不重复");
+    const elementIds = data.elements.map(function (element) {
+      return element.id;
+    });
+    SY.tests.equal(elementIds.filter(function (id, index) {
+      return elementIds.indexOf(id) === index;
+    }).length, elementIds.length, "花木 id 不重复");
+
+    data.slots.forEach(function (slot) {
+      SY.tests.assert(slot.label, "位置「" + slot.id + "」有名称");
+    });
+    data.elements.forEach(function (element) {
+      SY.tests.assert(element.label, "花木「" + element.id + "」有名称");
+      slotIds.forEach(function (slotId) {
+        SY.tests.equal(typeof element.harmony[slotId], "number",
+          "花木「" + element.id + "」在「" + slotId + "」有和谐值");
+      });
+    });
+
+    const harmonies = allHarmonies(data);
+    SY.tests.assert(Math.max.apply(null, harmonies) >= 70, "存在和谐度达到阈值的摆法");
+    SY.tests.assert(Math.min.apply(null, harmonies) < 70, "存在和谐度不足的摆法");
+  });
+
   SY.tests.suite("机制调度：存档不可用时仍能结算", function () {
     const previousStorage = SY.storage;
     SY.storage = {

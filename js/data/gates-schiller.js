@@ -75,6 +75,21 @@
         setsFlag: "knows-wilhelm-tell",
       },
     ],
+    interaction: {
+      type: "garden",
+      title: "花园布置",
+      prompt: "把三件东西安放进花园：一盏铜灯、一尊缪斯胸像、一丛玫瑰。位置不同，和谐度也不同。",
+      slots: [
+        { id: "linden", label: "菩提树下" },
+        { id: "bench", label: "石凳旁" },
+        { id: "pond", label: "池畔" },
+      ],
+      elements: [
+        { id: "lamp", label: "一盏铜灯", harmony: { linden: 5, bench: 35, pond: 20 } },
+        { id: "bust", label: "缪斯的胸像", harmony: { linden: 20, bench: 10, pond: 30 } },
+        { id: "roses", label: "一丛玫瑰", harmony: { linden: 30, bench: 20, pond: 10 } },
+      ],
+    },
     rounds: [
       {
         speaker: "席勒",

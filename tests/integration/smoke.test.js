@@ -1581,4 +1581,285 @@
       SY.storage = previousStorage;
     }
   });
+
+  /* ---------- v2 机制：花园布置 ---------- */
+
+  function gardenData() {
+    return SY.gateById("schiller").interaction;
+  }
+
+  /* 隐藏门只在审美 ≥ 3 且三道主门已过时开启：用公开状态接口布置前置条件。 */
+  function enterSchillerInteraction() {
+    const state = SY.state.current();
+    state.marks.beauty = Math.max(3, state.marks.beauty);
+    ["iliad", "thucydides", "hamlet"].forEach(function (gateId) {
+      SY.gates.complete(state, SY.gateById(gateId));
+    });
+    SY.router.go("map");
+    const nodes = Array.prototype.slice.call(document.querySelectorAll(".gate-node"));
+    const target = nodes.filter(function (node) {
+      return node.textContent.indexOf("《审美教育书简》") !== -1;
+    })[0];
+    SY.tests.assert(target, "门录上应有席勒门");
+    target.querySelector(".btn").click();
+    requireNode(".gate-intro .btn", "门内引言应有继续按钮").click();
+    walkTopicsUntil(".interaction-screen");
+  }
+
+  function placeGarden(elementId, slotId) {
+    requireNode('.garden-element[data-element-id="' + elementId + '"]',
+      "花园里应有花木「" + elementId + "」").click();
+    requireNode('.garden-plot[data-slot-id="' + slotId + '"]',
+      "花园里应有位置「" + slotId + "」").click();
+  }
+
+  function arrangeGarden(placement) {
+    Object.keys(placement).forEach(function (slotId) {
+      placeGarden(placement[slotId], slotId);
+    });
+  }
+
+  /* 枚举位置的全排列，返回所有摆法及其和谐度。 */
+  function gardenArrangements(data) {
+    const slotIds = data.slots.map(function (slot) {
+      return slot.id;
+    });
+    function orders(ids) {
+      if (ids.length <= 1) {
+        return [ids.slice()];
+      }
+      const list = [];
+      ids.forEach(function (id, index) {
+        const rest = ids.slice(0, index).concat(ids.slice(index + 1));
+        orders(rest).forEach(function (order) {
+          list.push([id].concat(order));
+        });
+      });
+      return list;
+    }
+    return orders(slotIds).map(function (order) {
+      const placement = {};
+      data.elements.forEach(function (element, index) {
+        placement[order[index]] = element.id;
+      });
+      return { placement: placement, score: SY.interactions.harmonyScore(placement, data.elements) };
+    });
+  }
+
+  function extremeGardenPlacement(data, takeBest) {
+    return gardenArrangements(data).reduce(function (chosen, entry) {
+      if (!chosen) {
+        return entry;
+      }
+      const better = takeBest ? entry.score > chosen.score : entry.score < chosen.score;
+      return better ? entry : chosen;
+    }, null).placement;
+  }
+
+  function gardenElement(id) {
+    return query('.garden-element[data-element-id="' + id + '"]');
+  }
+
+  SY.tests.suite("v2 花园：数字键摆放与实时和谐度", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        enterSchillerInteraction();
+        const data = gardenData();
+        requireNode(".garden", "花园布置应渲染");
+        SY.tests.equal(document.querySelectorAll(".garden-plot").length, 3, "三个位置到场");
+        SY.tests.equal(document.querySelectorAll(".garden-element").length, 3, "三件花木到场");
+        SY.tests.equal(requireNode(".garden__confirm", "应有确认按钮").disabled, true,
+          "未摆满时不能确认");
+        SY.tests.equal(query(".garden__meter-value").textContent, "0", "初始和谐度为零");
+
+        pressKey("1");
+        SY.tests.equal(gardenElement(data.elements[0].id).getAttribute("aria-pressed"), "true",
+          "数字键选中花木");
+        pressKey("4");
+        SY.tests.equal(query('.garden-plot[data-slot-id="' + data.slots[0].id + '"] ' +
+          ".garden-plot__element").textContent, data.elements[0].label,
+        "数字键把花木放进位置");
+        const partial = SY.interactions.harmonyScore(
+          { [data.slots[0].id]: data.elements[0].id }, data.elements);
+        SY.tests.equal(query(".garden__meter-value").textContent, String(Math.round(partial)),
+          "摆放后实时更新和谐度");
+
+        placeGarden(data.elements[0].id, data.slots[1].id);
+        SY.tests.equal(query('.garden-plot[data-slot-id="' + data.slots[0].id + '"] ' +
+          ".garden-plot__element").textContent, "空地", "换位置后旧位置空出");
+        requireNode(".interaction__skip", "机制应可跳过").click();
+      });
+    });
+  });
+
+  SY.tests.suite("v2 花园：和谐度高时结算审美印记，只结算一次", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        enterSchillerInteraction();
+        const data = gardenData();
+        const beautyBefore = SY.state.current().marks.beauty;
+        const best = extremeGardenPlacement(data, true);
+        const bestScore = SY.interactions.harmonyScore(best, data.elements);
+        SY.tests.assert(bestScore >= 70, "最佳摆法达到阈值");
+        arrangeGarden(best);
+        SY.tests.equal(query(".garden__meter-value").textContent, String(bestScore),
+          "和谐度显示最佳摆法");
+        const confirm = requireNode(".garden__confirm", "应有确认按钮");
+        SY.tests.equal(confirm.disabled, false, "摆满后可以确认");
+        SY.tests.equal(SY.gates.record(SY.state.current(), "schiller").interaction, null,
+          "确认之前不结算");
+
+        confirm.click();
+        const record = SY.gates.record(SY.state.current(), "schiller").interaction;
+        SY.tests.assert(record, "机制写入门记录");
+        SY.tests.equal(record.type, "garden", "记录机制类型");
+        SY.tests.equal(record.result.flags[0], "garden-harmony", "高和谐写入和谐旗帜");
+        SY.tests.equal(SY.state.current().marks.beauty, beautyBefore + 1,
+          "高和谐多给一枚审美印记");
+        SY.tests.equal(query(".garden__result-title").textContent, "席勒的赞许", "席勒赞许");
+        SY.tests.assert(record.summary.indexOf(String(bestScore)) !== -1, "摘要记下和谐度");
+
+        requireNode(".garden__continue", "应有收下花园的按钮").click();
+        requireNode(".dialogue-round", "结算后进入第一轮辩经");
+        SY.tests.equal(SY.state.current().marks.beauty, beautyBefore + 1, "只结算一次");
+      });
+    });
+  });
+
+  SY.tests.suite("v2 花园：低和谐只得安慰，不结算审美印记", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        enterSchillerInteraction();
+        const data = gardenData();
+        const beautyBefore = SY.state.current().marks.beauty;
+        arrangeGarden(extremeGardenPlacement(data, false));
+        requireNode(".garden__confirm", "应有确认按钮").click();
+        const record = SY.gates.record(SY.state.current(), "schiller").interaction;
+        SY.tests.assert(record, "机制写入门记录");
+        SY.tests.equal(record.result.flags[0], "garden-discord", "低和谐写入不和谐旗帜");
+        SY.tests.equal(SY.state.current().marks.beauty, beautyBefore, "低和谐不给审美印记");
+        SY.tests.equal(query(".garden__result-title").textContent, "席勒的安慰", "席勒安慰");
+      });
+    });
+  });
+
+  SY.tests.suite("v2 花园：略过此节不结算", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        enterSchillerInteraction();
+        const beautyBefore = SY.state.current().marks.beauty;
+        pressKey("1");
+        pressKey("4");
+        requireNode(".interaction__skip", "机制应可跳过").click();
+        requireNode(".dialogue-round", "跳过后进入第一轮");
+        SY.tests.equal(SY.gates.record(SY.state.current(), "schiller").interaction, null,
+          "跳过不写机制记录");
+        SY.tests.equal(SY.state.current().marks.beauty, beautyBefore, "跳过不结算印记");
+      });
+    });
+  });
+
+  SY.tests.suite("v2 花园：进行到一半刷新不重复结算", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        const gate = SY.gateById("schiller");
+        let finished = 0;
+        const next = function () {
+          finished += 1;
+        };
+        SY.screens.interaction.render(gate, next);
+        requireNode(".garden", "首次渲染花园");
+        const data = gardenData();
+        placeGarden(data.elements[0].id, data.slots[0].id);
+
+        SY.screens.interaction.render(gate, next);
+        requireNode(".garden", "刷新后重新渲染");
+        SY.tests.equal(query(".garden__meter-value").textContent, "0", "刷新后重新布置");
+
+        arrangeGarden(extremeGardenPlacement(data, true));
+        requireNode(".garden__confirm", "应有确认按钮").click();
+        requireNode(".garden__continue", "应有收下按钮").click();
+        SY.tests.equal(finished, 1, "结算后继续一次");
+        SY.tests.equal(SY.state.current().marks.beauty, 1, "只结算一次");
+
+        SY.screens.interaction.render(gate, next);
+        SY.tests.equal(finished, 2, "已完成后直接继续");
+        SY.tests.equal(SY.state.current().marks.beauty, 1, "再进入不重复结算");
+      });
+    });
+  });
+
+  SY.tests.suite("v2 花园：减少动态时和谐度一步到位", function () {
+    const previousMatchMedia = window.matchMedia;
+    window.matchMedia = function (query) {
+      return { matches: query.indexOf("prefers-reduced-motion") !== -1, media: query };
+    };
+    try {
+      withMemoryStorage(function () {
+        withFreshState(function () {
+          let entered = false;
+          SY.screens.interaction.render(SY.gateById("schiller"), function () {
+            entered = true;
+          });
+          requireNode(".garden", "机制应渲染");
+          SY.tests.assert(query(".garden--instant"), "减少动态时不做过渡");
+          const data = gardenData();
+          placeGarden(data.elements[0].id, data.slots[0].id);
+          const score = SY.interactions.harmonyScore(
+            { [data.slots[0].id]: data.elements[0].id }, data.elements);
+          SY.tests.equal(query(".garden__meter-fill").style.width, score + "%",
+            "和谐度条直接到位");
+          query(".interaction__skip").click();
+          SY.tests.equal(entered, true, "跳过后继续");
+        });
+      });
+    } finally {
+      window.matchMedia = previousMatchMedia;
+    }
+  });
+
+  SY.tests.suite("v2 花园：数据缺字段时直接放行", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        const gate = SY.gateById("schiller");
+        const previousInteraction = gate.interaction;
+        let finished = 0;
+        try {
+          gate.interaction = { type: "garden", title: "残缺的花园" };
+          SY.screens.interaction.render(gate, function () {
+            finished += 1;
+          });
+        } finally {
+          gate.interaction = previousInteraction;
+        }
+        SY.tests.equal(finished, 1, "缺花木时直接继续");
+        SY.tests.equal(query(".garden"), null, "不渲染残缺的机制");
+      });
+    });
+  });
+
+  SY.tests.suite("v2 花园：存档不可用时仍能结算", function () {
+    const previousStorage = SY.storage;
+    SY.storage = {
+      read: function () {
+        return null;
+      },
+      write: function () {
+        throw new Error("存储不可用");
+      },
+    };
+    try {
+      withFreshState(function () {
+        enterSchillerInteraction();
+        arrangeGarden(extremeGardenPlacement(gardenData(), true));
+        requireNode(".garden__confirm", "应有确认按钮").click();
+        requireNode(".garden__continue", "应有收下按钮").click();
+        requireNode(".dialogue-round", "存档失败不阻止流程");
+        SY.tests.assert(SY.gates.record(SY.state.current(), "schiller").interaction,
+          "内存中的机制记录仍然生效");
+      });
+    } finally {
+      SY.storage = previousStorage;
+    }
+  });
 })();
