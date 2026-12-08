@@ -213,6 +213,64 @@
     SY.tests.equal(SY.interactions.has("balance"), true, "命运天平已登记为机制");
   });
 
+  SY.tests.suite("议会投票：票数、弃权与发言偏移", function () {
+    const voters = [
+      { name: "甲", stance: 1, weight: 2 },
+      { name: "乙", stance: -1, weight: 1 },
+      { name: "丙", stance: 0, weight: 1 },
+    ];
+
+    SY.tests.equal(SY.interactions.tally(voters, {}).yes, 2, "基础赞成票");
+    SY.tests.equal(SY.interactions.tally(voters, {}).no, 1, "基础反对票");
+    SY.tests.equal(SY.interactions.tally(voters, {}).passed, true, "基础动议通过");
+    SY.tests.equal(SY.interactions.tally(voters, { 乙: 2 }).passed, true, "发言改变结果");
+    SY.tests.equal(SY.interactions.tally(voters, { 乙: 2 }).no, 0, "被说服的反对者不再计反对票");
+    SY.tests.equal(SY.interactions.tally(voters, { 甲: -2 }).yes, 0, "反向偏移清空赞成票");
+    SY.tests.equal(SY.interactions.tally(voters, { 丙: 1 }).yes, 3, "弃权者被说动后计入赞成");
+    SY.tests.equal(SY.interactions.tally(voters, { 丁: 5 }).yes, 2, "未知议员的名字被忽略");
+    SY.tests.equal(SY.interactions.tally(voters, { 乙: "2" }).no, 1, "非数字偏移被忽略");
+
+    const tied = [
+      { name: "甲", stance: 1, weight: 1 },
+      { name: "乙", stance: -1, weight: 1 },
+    ];
+    SY.tests.equal(SY.interactions.tally(tied, {}).passed, false, "平票不算通过");
+
+    const malformed = [{ name: "甲", stance: 1 }, null, { name: "乙", weight: 3 }];
+    const resilient = SY.interactions.tally(malformed, null);
+    SY.tests.equal(resilient.yes, 0, "缺票权的议员不计票数");
+    SY.tests.equal(resilient.no, 0, "缺立场的议员视为弃权");
+    SY.tests.equal(SY.interactions.tally(null, {}).passed, false, "没有议员时动议不通过");
+
+    const snapshot = JSON.stringify(voters);
+    SY.interactions.tally(voters, { 甲: 1 });
+    SY.tests.equal(JSON.stringify(voters), snapshot, "纯函数不修改输入");
+    SY.tests.equal(SY.interactions.has("vote"), true, "议会投票已登记为机制");
+  });
+
+  SY.tests.suite("议会投票：修昔底德门的机制数据完整", function () {
+    const gate = SY.gateById("thucydides");
+    const data = gate && gate.interaction;
+    SY.tests.equal(data && data.type, "vote", "修昔底德门配置议会投票");
+    SY.tests.assert(data.motion && data.motion.indexOf("米洛斯") !== -1,
+      "动议指向米洛斯");
+    SY.tests.assert(Array.isArray(data.electorate) && data.electorate.length >= 3,
+      "议员名单完整");
+
+    const outcomes = data.speeches.map(function (speech) {
+      return SY.interactions.tally(data.electorate, speech.shift).passed;
+    });
+    SY.tests.assert(outcomes.indexOf(true) !== -1, "至少一种发言能让动议通过");
+    SY.tests.assert(outcomes.indexOf(false) !== -1, "至少一种发言能让动议被否决");
+
+    SY.tests.assert(data.outcomes.pass.text && data.outcomes.reject.text,
+      "两种结果都有结果段落");
+    SY.tests.assert(data.outcomes.pass.flag && data.outcomes.reject.flag,
+      "两种结果都写入旗帜");
+    SY.tests.assert(data.outcomes.pass.flag !== data.outcomes.reject.flag,
+      "两种结果写入不同旗帜");
+  });
+
   SY.tests.suite("机制调度：存档不可用时仍能结算", function () {
     const previousStorage = SY.storage;
     SY.storage = {

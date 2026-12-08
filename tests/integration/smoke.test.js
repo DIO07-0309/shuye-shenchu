@@ -706,4 +706,179 @@
       });
     });
   });
+  /* ---------- v2 机制：议会投票 ---------- */
+
+  function enterThucydidesInteraction() {
+    SY.router.go("gate", { gateId: "thucydides" });
+    requireNode(".gate-intro .btn", "门内引言应有继续按钮").click();
+    walkTopicsUntil(".interaction-screen");
+  }
+
+  function thucydidesData() {
+    return SY.gateById("thucydides").interaction;
+  }
+
+  function expectedOutcome(data, speechIndex) {
+    const passed = SY.interactions.tally(data.electorate, data.speeches[speechIndex].shift).passed;
+    return passed ? data.outcomes.pass : data.outcomes.reject;
+  }
+
+  SY.tests.suite("v2 投票：选发言、表决并结算一次", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        enterThucydidesInteraction();
+        const data = thucydidesData();
+        requireNode(".vote", "投票机制应渲染");
+        SY.tests.equal(document.querySelectorAll(".vote-elector").length,
+          data.electorate.length, "议员全部到场");
+        SY.tests.equal(document.querySelectorAll(".vote-speech").length,
+          data.speeches.length, "发言全部可选");
+
+        const cast = requireNode(".vote__cast", "应有表决按钮");
+        SY.tests.equal(cast.disabled, true, "未选发言时不能表决");
+        pressKey("1");
+        SY.tests.assert(query(".vote-speech.is-selected"), "数字键选择发言");
+        SY.tests.equal(cast.disabled, false, "选过发言后可以表决");
+
+        pressKey("Enter");
+        requireNode(".vote__result.is-visible", "表决后展示结果段落");
+        SY.tests.equal(SY.gates.record(SY.state.current(), "thucydides").interaction,
+          null, "确认之前不结算");
+
+        requireNode(".vote__continue", "应有收下结果的按钮").click();
+        requireNode(".dialogue-round", "结算后进入第一轮辩经");
+
+        const outcome = expectedOutcome(data, 0);
+        Object.keys(outcome.marks || {}).forEach(function (markId) {
+          SY.tests.equal(SY.state.current().marks[markId], outcome.marks[markId],
+            "结果印记写入：" + markId);
+        });
+        SY.tests.equal(SY.state.current().flags[outcome.flag], true, "结果旗帜写入");
+        const record = SY.gates.record(SY.state.current(), "thucydides").interaction;
+        SY.tests.assert(record, "机制写入门记录");
+        SY.tests.equal(record.type, "vote", "记录机制类型");
+      });
+    });
+  });
+
+  SY.tests.suite("v2 投票：略过此节不结算", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        enterThucydidesInteraction();
+        pressKey("1");
+        requireNode(".interaction__skip", "机制应可跳过").click();
+        requireNode(".dialogue-round", "跳过后进入第一轮");
+        SY.tests.equal(SY.gates.record(SY.state.current(), "thucydides").interaction, null,
+          "跳过不写机制记录");
+        SY.tests.equal(SY.state.current().flags["milos-condemned"], undefined,
+          "跳过不写通过旗帜");
+        SY.tests.equal(SY.state.current().flags["milos-spared"], undefined,
+          "跳过不写否决旗帜");
+      });
+    });
+  });
+
+  SY.tests.suite("v2 投票：进行到一半刷新不重复结算", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        const gate = SY.gateById("thucydides");
+        let finished = 0;
+        const next = function () {
+          finished += 1;
+        };
+        SY.screens.interaction.render(gate, next);
+        requireNode(".vote", "首次渲染投票");
+        pressKey("1");
+
+        /* 刷新：机制没有记录，重新渲染；此前选过的发言不计分。 */
+        SY.screens.interaction.render(gate, next);
+        requireNode(".vote", "刷新后重新渲染投票");
+        pressKey("1");
+        pressKey("Enter");
+        requireNode(".vote__continue", "应有确认按钮").click();
+        SY.tests.equal(finished, 1, "结算后继续一次");
+
+        const settledMarks = JSON.stringify(SY.state.current().marks);
+        SY.screens.interaction.render(gate, next);
+        SY.tests.equal(finished, 2, "已完成后直接继续");
+        SY.tests.equal(JSON.stringify(SY.state.current().marks), settledMarks,
+          "再进入不重复结算");
+      });
+    });
+  });
+
+  SY.tests.suite("v2 投票：减少动态时票数直接到位", function () {
+    const previousMatchMedia = window.matchMedia;
+    window.matchMedia = function (query) {
+      return { matches: query.indexOf("prefers-reduced-motion") !== -1, media: query };
+    };
+    try {
+      withMemoryStorage(function () {
+        withFreshState(function () {
+          let entered = false;
+          SY.screens.interaction.render(SY.gateById("thucydides"), function () {
+            entered = true;
+          });
+          requireNode(".vote", "机制应渲染");
+          SY.tests.assert(query(".vote--instant"), "减少动态时票数不做过渡");
+          pressKey("1");
+          const data = thucydidesData();
+          const projected = SY.interactions.tally(data.electorate, data.speeches[0].shift);
+          SY.tests.equal(query(".vote__yes").textContent, String(projected.yes),
+            "赞成票直接到位");
+          SY.tests.equal(query(".vote__no").textContent, String(projected.no),
+            "反对票直接到位");
+          query(".interaction__skip").click();
+          SY.tests.equal(entered, true, "跳过后继续");
+        });
+      });
+    } finally {
+      window.matchMedia = previousMatchMedia;
+    }
+  });
+
+  SY.tests.suite("v2 投票：存档不可用时仍能结算", function () {
+    const previousStorage = SY.storage;
+    SY.storage = {
+      read: function () {
+        return null;
+      },
+      write: function () {
+        throw new Error("存储不可用");
+      },
+    };
+    try {
+      withFreshState(function () {
+        enterThucydidesInteraction();
+        pressKey("1");
+        pressKey("Enter");
+        requireNode(".vote__continue", "应有确认按钮").click();
+        requireNode(".dialogue-round", "存档失败不阻止流程");
+        SY.tests.assert(SY.gates.record(SY.state.current(), "thucydides").interaction,
+          "内存中的机制记录仍然生效");
+      });
+    } finally {
+      SY.storage = previousStorage;
+    }
+  });
+
+  SY.tests.suite("v2 投票：数据缺字段时直接放行", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        const gate = SY.gateById("thucydides");
+        const previousInteraction = gate.interaction;
+        let finished = 0;
+        try {
+          gate.interaction = { type: "vote", title: "残缺的投票" };
+          SY.screens.interaction.render(gate, function () {
+            finished += 1;
+          });
+        } finally {
+          gate.interaction = previousInteraction;
+        }
+        SY.tests.equal(finished, 1, "缺议员与发言时直接继续");
+        SY.tests.equal(query(".vote"), null, "不渲染残缺的机制");
+      });
+    });
+  });
 })();

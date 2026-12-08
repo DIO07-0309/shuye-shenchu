@@ -1351,6 +1351,293 @@
   }
 }
 
+/* ---------- 门内机制 · 议会投票 ---------- */
+.vote {
+  margin-top: 1.4rem;
+}
+
+.vote__motion {
+  padding: 0.9rem 1.1rem;
+  border: 1px solid rgba(91, 78, 61, 0.3);
+  border-left: 3px solid var(--vermilion);
+  background: rgba(255, 252, 244, 0.4);
+}
+
+.vote__motion-kicker {
+  font-size: 0.66rem;
+  letter-spacing: 0.24em;
+  color: var(--vermilion);
+}
+
+.vote__motion-text {
+  margin-top: 0.3rem;
+  font-family: var(--kai);
+  font-size: 1.08rem;
+  line-height: 1.85;
+  color: var(--ink);
+}
+
+.vote__tally {
+  margin-top: 0.9rem;
+  padding: 0.7rem 1rem 0.8rem;
+  border: 1px solid rgba(91, 78, 61, 0.25);
+  border-radius: var(--radius);
+  background: rgba(255, 252, 244, 0.3);
+}
+
+.vote__counts {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-family: var(--latin);
+}
+
+.vote__count {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.vote__count-label {
+  font-size: 0.68rem;
+  letter-spacing: 0.2em;
+  color: var(--ink-faint);
+}
+
+.vote__yes,
+.vote__no {
+  font-size: 1.35rem;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.vote__count--yes .vote__yes {
+  color: var(--gold);
+}
+
+.vote__count--no .vote__no {
+  color: var(--vermilion);
+}
+
+.vote__bar {
+  margin-top: 0.55rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: rgba(91, 78, 61, 0.16);
+  overflow: hidden;
+}
+
+.vote__bar-fill {
+  display: block;
+  width: 50%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--gold);
+  transition: width 520ms var(--ease-out), background 520ms var(--ease-out);
+}
+
+.vote__bar-fill[data-passed="false"] {
+  background: var(--vermilion);
+}
+
+.vote--instant .vote__bar-fill {
+  transition: none;
+}
+
+.vote__electorate {
+  display: grid;
+  gap: 0.45rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vote-elector {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 0.1rem 0.8rem;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid rgba(91, 78, 61, 0.25);
+  border-radius: var(--radius);
+  background: rgba(255, 252, 244, 0.25);
+  transition: background 180ms var(--ease-out), border-color 180ms var(--ease-out);
+}
+
+.vote-elector.is-shifted {
+  border-color: rgba(156, 58, 38, 0.45);
+  background: rgba(156, 58, 38, 0.05);
+}
+
+.vote-elector__name {
+  font-family: var(--kai);
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+
+.vote-elector__weight {
+  font-size: 0.66rem;
+  letter-spacing: 0.12em;
+  color: var(--ink-faint);
+  align-self: center;
+}
+
+.vote-elector__stance {
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  color: var(--ink-faint);
+  align-self: center;
+}
+
+.vote-elector__stance.is-yes {
+  color: var(--gold);
+}
+
+.vote-elector__stance.is-no {
+  color: var(--vermilion);
+}
+
+.vote-elector__shift {
+  grid-column: 1 / -1;
+  font-size: 0.64rem;
+  letter-spacing: 0.12em;
+  color: var(--vermilion);
+}
+
+.vote-elector__shift:empty {
+  display: none;
+}
+
+.vote__speeches {
+  display: grid;
+  gap: 0.55rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vote-speech {
+  display: grid;
+  grid-template-columns: 1.4rem minmax(0, 1fr);
+  gap: 0.7rem;
+  width: 100%;
+  padding: 0.8rem 0.9rem;
+  text-align: left;
+  background: transparent;
+  border: 1px solid rgba(91, 78, 61, 0.35);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: background 180ms var(--ease-out), border-color 180ms var(--ease-out),
+              transform 180ms var(--ease-out);
+}
+
+.vote-speech:hover:not(:disabled),
+.vote-speech:focus-visible {
+  background: rgba(255, 252, 244, 0.55);
+  border-color: var(--vermilion);
+  transform: translateY(-2px);
+}
+
+.vote-speech.is-selected {
+  border-color: rgba(156, 58, 38, 0.55);
+  background: rgba(156, 58, 38, 0.05);
+}
+
+.vote-speech:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.vote-speech.is-selected:disabled {
+  opacity: 1;
+}
+
+.vote-speech__index {
+  padding-top: 0.15rem;
+  font-family: var(--latin);
+  font-size: 0.8rem;
+  color: var(--vermilion);
+}
+
+.vote-speech__label {
+  font-family: var(--kai);
+  font-size: 0.98rem;
+  line-height: 1.75;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+
+.vote__keyhint {
+  margin-top: 0.8rem;
+  text-align: center;
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  color: var(--ink-faint);
+}
+
+.vote__actions {
+  margin-top: 1rem;
+}
+
+.vote__cast:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.vote__result {
+  display: none;
+  margin-top: 1.2rem;
+  padding: 1.1rem 1.2rem;
+  border-left: 2px solid var(--vermilion);
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(156, 58, 38, 0.08), transparent 55%),
+    rgba(255, 252, 244, 0.4);
+}
+
+.vote__result.is-visible {
+  display: block;
+  animation: screen-in var(--dur-screen) var(--ease-out) both;
+}
+
+.vote__result-kicker {
+  font-size: 0.68rem;
+  letter-spacing: 0.24em;
+  color: var(--vermilion);
+}
+
+.vote__result-title {
+  margin-top: 0.35rem;
+  font-family: var(--kai);
+  font-size: 1.15rem;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+
+.vote__result-text {
+  margin-top: 0.6rem;
+  font-family: var(--kai);
+  font-size: 1rem;
+  line-height: 1.95;
+  color: var(--ink);
+}
+
+.vote__result-counts {
+  margin-top: 0.7rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  color: var(--ink-faint);
+}
+
+.vote__continue {
+  margin-top: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vote__result.is-visible {
+    animation: none;
+  }
+}
+
 /* ---------- 小屏适配 ---------- */
 @media (max-width: 560px) {
   .masthead {
