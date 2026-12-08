@@ -300,4 +300,171 @@
       SY.state.replace(previous);
     }
   });
+
+  /* ---------- v2 回归：八条确定性通关路线 ---------- */
+
+  const ROUTE_STEP_LIMIT = 240;
+
+  function routeByIndex(index) {
+    return function (options) {
+      return Math.min(index, options.length - 1);
+    };
+  }
+
+  function routeRotating(options, context) {
+    const offset = context.gateOrder + context.roundIndex + (context.stake ? 1 : 0);
+    return offset % options.length;
+  }
+
+  function routeByMark(markId) {
+    return function (options) {
+      let bestIndex = 0;
+      let bestScore = -1;
+      options.forEach(function (option, index) {
+        const score = (option.marks && option.marks[markId]) || 0;
+        if (score > bestScore) {
+          bestIndex = index;
+          bestScore = score;
+        }
+      });
+      return bestIndex;
+    };
+  }
+
+  const ROUTES = [
+    { name: "全选第一项", pick: routeByIndex(0) },
+    { name: "全选第二项", pick: routeByIndex(1) },
+    { name: "全选第三项", pick: routeByIndex(2) },
+    { name: "每门轮换", pick: routeRotating },
+    { name: "优先审美", pick: routeByMark("beauty") },
+    { name: "优先权力", pick: routeByMark("power") },
+    { name: "优先理性", pick: routeByMark("reason") },
+    { name: "优先契约", pick: routeByMark("contract") },
+  ];
+
+  function routeContext(gate, roundIndex, stake) {
+    return { gateOrder: gate.order, roundIndex: roundIndex, stake: stake };
+  }
+
+  function pickAndClick(pick, options, context, selector) {
+    const index = pick(options, context);
+    const nodes = document.querySelectorAll(selector);
+    SY.tests.assert(nodes[index], "路线应能选中第 " + (index + 1) + " 项");
+    nodes[index].click();
+  }
+
+  function playRouteRound(gate, route) {
+    const state = SY.state.current();
+    const record = SY.gates.record(state, gate.id);
+    const round = gate.rounds[record.round];
+    const options = SY.gates.visibleChoices(state, round);
+    pickAndClick(route.pick, options, routeContext(gate, record.round, false), ".choice");
+  }
+
+  function playRouteStake(gate, route) {
+    const stake = SY.stakes.pending(SY.state.current(), gate);
+    pickAndClick(route.pick, stake.options, routeContext(gate, 0, true), ".stake-option");
+  }
+
+  function playRouteGate(gate, route) {
+    let steps = 0;
+    while (!query(".verdict")) {
+      steps += 1;
+      SY.tests.assert(steps <= ROUTE_STEP_LIMIT, "门「" + gate.book + "」流程不应死循环");
+      if (query(".topics-screen")) {
+        advanceTopics();
+      } else if (query(".stake-screen")) {
+        playRouteStake(gate, route);
+      } else if (query(".stake-reply")) {
+        requireNode(".stake__proceed", "代价回应后应有继续按钮").click();
+      } else if (query(".choice")) {
+        playRouteRound(gate, route);
+      } else {
+        requireNode(".verdict__actions .btn", "辩经应有继续按钮").click();
+      }
+    }
+    requireNode(".verdict__actions .btn", "判词屏应有回到门录的按钮").click();
+  }
+
+  function enterRouteGate(gate, route) {
+    const nodes = Array.prototype.slice.call(document.querySelectorAll(".gate-node"));
+    const target = nodes.filter(function (node) {
+      return node.textContent.indexOf(gate.book) !== -1;
+    })[0];
+    SY.tests.assert(target, "门录上应有「" + gate.book + "」");
+    target.querySelector(".btn").click();
+    requireNode(".gate-intro .btn", "门内引言应有进入辩经的按钮").click();
+    playRouteGate(gate, route);
+  }
+
+  /* 隐藏门需要审美印记：用公开状态接口布置前置条件，流程仍走真实界面。 */
+  function finishHiddenRouteGate(route) {
+    const state = SY.state.current();
+    state.marks.beauty = Math.max(3, state.marks.beauty);
+    SY.router.go("map");
+    enterRouteGate(SY.gateById("schiller"), route);
+  }
+
+  function playRouteRun(route) {
+    SY.state.replace(SY.state.create());
+    SY.router.go("title");
+    clickTitleAction();
+    SY.mainGates().forEach(function (gate, index) {
+      if (index === 3) {
+        finishHiddenRouteGate(route);
+      }
+      enterRouteGate(gate, route);
+    });
+    assertEveryGateDone();
+  }
+
+  function assertRouteEnding(route) {
+    clickButtonByText("合卷 · 查看结局");
+    requireNode(".ending", "路线「" + route.name + "」应到达结局屏");
+    const notes = requireNode(".notes-preview", "结局屏应有读书笔记").textContent;
+    SY.tests.assert(notes.trim().length > 0, "读书笔记不应为空");
+    SY.tests.equal(notes.indexOf("NaN"), -1, "读书笔记不应出现 NaN");
+    const shape = requireNode(".radar__shape", "结局屏应渲染雷达图");
+    SY.tests.equal(String(shape.getAttribute("points")).indexOf("NaN"), -1,
+      "雷达图坐标不应出现 NaN");
+    const quoteCount = SY.state.current().quotes.length;
+    SY.tests.assert(quoteCount >= 21, "至少收下 21 条摘句，实际 " + quoteCount);
+  }
+
+  function guardedRoute(route) {
+    const errors = [];
+    const previousOnError = window.onerror;
+    window.onerror = function (message) {
+      errors.push(String(message));
+      return false;
+    };
+    try {
+      playRouteRun(route);
+      assertRouteEnding(route);
+    } finally {
+      window.onerror = previousOnError;
+    }
+    SY.tests.equal(errors.length, 0,
+      "路线「" + route.name + "」不应触发未捕获错误：" + errors.join("；"));
+  }
+
+  SY.tests.suite("v2 回归：八条确定性通关路线", function () {
+    const previousState = SY.state.current();
+    const previousStorage = SY.storage;
+    const memory = {};
+    SY.storage = {
+      read: function (key) {
+        return Object.prototype.hasOwnProperty.call(memory, key) ? memory[key] : null;
+      },
+      write: function (key, value) {
+        memory[key] = value;
+      },
+    };
+    try {
+      ROUTES.forEach(guardedRoute);
+    } finally {
+      SY.state.replace(previousState);
+      SY.storage = previousStorage;
+    }
+  });
 })();

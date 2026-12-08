@@ -63,9 +63,9 @@
     });
   });
 
-  SY.tests.suite("时辰：两门样板各有五个完整话题", function () {
-    ["iliad", "descartes"].forEach(function (gateId) {
-      const gate = SY.gateById(gateId);
+  SY.tests.suite("时辰：七门各有五个完整话题", function () {
+    SY.catalog.gates.forEach(function (gate) {
+      const gateId = gate.id;
       SY.tests.equal(gate.topics.length, 5, gateId + " 应有五个话题");
       const ids = gate.topics.map(function (topic) {
         return topic.id;
@@ -77,7 +77,9 @@
       gate.topics.forEach(function (topic) {
         SY.tests.assert(topic.label, gateId + " 话题应有标签：" + topic.id);
         SY.tests.assert(topic.text.length >= 80 && topic.text.length <= 150,
-          gateId + " 话题正文应为 80–150 字：" + topic.id);
+          gateId + " 话题正文应为 80–150 字：" + topic.id + "（" + topic.text.length + "）");
+        SY.tests.assert(topic.quote && topic.quote.text && topic.quote.source,
+          gateId + " 话题应留下有出处的摘句：" + topic.id);
       });
     });
   });

@@ -117,9 +117,9 @@
     });
   });
 
-  SY.tests.suite("代价：两门样板的代价内容完整", function () {
-    ["iliad", "thucydides"].forEach(function (gateId) {
-      const gate = SY.gateById(gateId);
+  SY.tests.suite("代价：七门的代价内容完整", function () {
+    SY.catalog.gates.forEach(function (gate) {
+      const gateId = gate.id;
       SY.tests.assert(gate.stake, gateId + " 应有代价抉择");
       SY.tests.assert(gate.stake.title, gateId + " 代价应有标题");
       SY.tests.assert(gate.stake.prompt, gateId + " 代价应有情境");

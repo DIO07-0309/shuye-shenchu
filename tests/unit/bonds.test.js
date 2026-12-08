@@ -134,13 +134,19 @@
     });
   });
 
-  SY.tests.suite("关系：样板门的语气文本完整", function () {
+  SY.tests.suite("关系：七门都有三档语气文本", function () {
+    SY.catalog.gates.forEach(function (gate) {
+      ["cold", "neutral", "warm"].forEach(function (tierName) {
+        const line = gate.bondLines && gate.bondLines[tierName];
+        SY.tests.assert(typeof line === "string" && line.length > 0,
+          gate.id + " 应有 " + tierName + " 档语气");
+      });
+    });
+  });
+
+  SY.tests.suite("关系：样板门的选项都带关系值", function () {
     ["iliad", "descartes"].forEach(function (gateId) {
       const gate = SY.gateById(gateId);
-      ["cold", "neutral", "warm"].forEach(function (tierName) {
-        SY.tests.assert(gate.bondLines && gate.bondLines[tierName],
-          gateId + " 应有 " + tierName + " 档语气");
-      });
       gate.rounds.forEach(function (round) {
         round.choices.forEach(function (choice) {
           SY.tests.assert(typeof choice.bond === "number",

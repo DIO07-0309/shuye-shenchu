@@ -40,6 +40,12 @@
     return (choice.requires && choice.requires.flags) || [];
   }
 
+  function hasThoughtFlag(choice) {
+    return thoughtFlags(choice).some(function (flag) {
+      return flag.indexOf("thought:") === 0;
+    });
+  }
+
   SY.tests.suite("思想卷轴：计划验收片段", function () {
     const state = SY.state.create();
     state.marks.tragedy = 5;
@@ -218,5 +224,36 @@
       });
     });
     SY.tests.assert(plain.length >= 1, "同一轮仍有不依赖思想卡的选项，主线不被锁住");
+  });
+
+  SY.tests.suite("思想卷轴：每张卡的旗帜都接入至少一个选项", function () {
+    const referenced = {};
+    SY.catalog.gates.forEach(function (gate) {
+      gate.rounds.forEach(function (round) {
+        round.choices.forEach(function (choice) {
+          const flags = (choice.requires && choice.requires.flags) || [];
+          flags.forEach(function (flag) {
+            referenced[flag] = true;
+          });
+        });
+      });
+    });
+    SY.thoughts.cards().forEach(function (card) {
+      SY.tests.equal(referenced[card.flag], true,
+        card.id + " 的思想卡旗帜应被至少一个选项引用");
+    });
+
+    SY.catalog.gates.forEach(function (gate) {
+      gate.rounds.forEach(function (round) {
+        const gated = round.choices.filter(hasThoughtFlag);
+        if (!gated.length) {
+          return;
+        }
+        const plain = round.choices.filter(function (choice) {
+          return !hasThoughtFlag(choice);
+        });
+        SY.tests.assert(plain.length >= 1, gate.id + " 的思想卡选项不应独占一轮");
+      });
+    });
   });
 })();
