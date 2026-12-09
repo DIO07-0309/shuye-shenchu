@@ -1,6 +1,8 @@
 /* ============================================================
    书页深处 · tests/integration/smoke.test.js
    v1 回归基线：在真实 DOM 上走完七道门与结局屏。
+   v2/Phase 3 回归：八条确定性路线、七种机制，以及书房四物、
+   藏卷阁返回与门内视差的绑定/解绑。
    ============================================================ */
 (function () {
   "use strict";
@@ -2161,5 +2163,104 @@
     } finally {
       SY.storage = previousStorage;
     }
+  });
+
+  /* ---------- Phase 3 回归：书房四物、藏卷阁与门内视差 ---------- */
+
+  /* 启动由 main.js 在 DOMContentLoaded 时完成；本文件先于测试台注册监听，
+     所以能在启动之后、套件运行之前记下“启动落在哪一屏”。 */
+  const bootRoute = { name: null };
+
+  function recordBootRoute() {
+    bootRoute.name = SY.router.current().name;
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", recordBootRoute);
+  } else {
+    recordBootRoute();
+  }
+
+  SY.tests.suite("v2 回归：启动落在书房", function () {
+    SY.tests.equal(bootRoute.name, "desk", "启动后直接进入书房");
+  });
+
+  SY.tests.suite("v2 回归：书房四物各通一处，藏卷阁可返回书房", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        SY.router.go("desk");
+        requireNode(".desk__action--map", "书房应有古卷入口").click();
+        SY.tests.equal(SY.router.current().name, "map", "古卷通往门录");
+
+        SY.router.go("desk");
+        requireNode(".desk__action--study", "书房应有卷轴入口").click();
+        SY.tests.equal(SY.router.current().name, "study", "卷轴通往思想卷轴");
+        SY.tests.equal(SY.router.current().params.from, "desk", "卷轴记住来处");
+
+        SY.router.go("desk");
+        requireNode(".desk__action--relics", "书房应有木匣入口").click();
+        SY.tests.equal(SY.router.current().name, "relics", "木匣通往藏卷阁");
+        requireNode(".relics-foot .btn", "藏卷阁应有返回按钮").click();
+        SY.tests.equal(SY.router.current().name, "desk", "藏卷阁返回书房");
+
+        SY.router.go("desk");
+        requireNode(".desk__action--settings", "书房应有油灯入口").click();
+        SY.tests.assert(query(".settings-backdrop"), "油灯打开设置");
+        SY.tests.equal(SY.router.current().name, "desk", "设置不离开书房");
+        pressKey("Escape");
+        SY.tests.equal(query(".settings-backdrop"), null, "Esc 收起设置");
+      });
+    });
+  });
+
+  /* 视差只在允许动态时绑定；固定成“细指针、不减少动态”以摆脱环境差异。 */
+  function withFinePointer(run) {
+    const previous = window.matchMedia;
+    window.matchMedia = function (query) {
+      return { matches: false, media: query };
+    };
+    try {
+      run();
+    } finally {
+      window.matchMedia = previous;
+    }
+  }
+
+  function movePointer(node, clientX, clientY) {
+    node.dispatchEvent(new PointerEvent("pointermove", {
+      bubbles: true,
+      clientX: clientX,
+      clientY: clientY,
+    }));
+  }
+
+  SY.tests.suite("v2 回归：门内绑定视差，离开后解绑", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        withFinePointer(function () {
+          SY.state.gateRecord("iliad", SY.state.current()).status = "done";
+          SY.router.go("gate", { gateId: "iliad" });
+          const banner = requireNode(".gate-banner", "门内场景应渲染");
+          banner.getBoundingClientRect = function () {
+            return { left: 0, top: 0, width: 200, height: 100 };
+          };
+
+          movePointer(banner, 200, 100);
+          SY.tests.equal(banner.style.getPropertyValue("--px"), "1",
+            "门内指针移动写入 --px");
+          SY.tests.equal(banner.style.getPropertyValue("--py"), "1",
+            "门内指针移动写入 --py");
+
+          requireNode(".gate-intro .btn", "已过之门应可回到门录").click();
+          SY.tests.equal(SY.router.current().name, "map", "离开门内回到门录");
+
+          movePointer(banner, 0, 0);
+          SY.tests.equal(banner.style.getPropertyValue("--px"), "1",
+            "离开后不再更新 --px");
+          SY.tests.equal(banner.style.getPropertyValue("--py"), "1",
+            "离开后不再更新 --py");
+        });
+      });
+    });
   });
 })();
