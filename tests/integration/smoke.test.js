@@ -2181,8 +2181,10 @@
     recordBootRoute();
   }
 
-  SY.tests.suite("v2 回归：启动落在书房", function () {
-    SY.tests.equal(bootRoute.name, "desk", "启动后直接进入书房");
+  SY.tests.suite("v2 回归：启动进入开场或书房", function () {
+    /* 有开场过场时先落在 opening（可跳过），否则直接进书房。 */
+    const expected = SY.screens.opening ? "opening" : "desk";
+    SY.tests.equal(bootRoute.name, expected, "启动落在开场或书房");
   });
 
   SY.tests.suite("v2 回归：书房四物各通一处，藏卷阁可返回书房", function () {

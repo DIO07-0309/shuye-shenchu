@@ -3124,3 +3124,24 @@
     margin-left: auto;
   }
 }
+
+/* ---------- 开场过场 ---------- */
+.opening {
+  display: grid;
+  place-items: center;
+  gap: 1rem;
+  padding: 0.5rem 0 1rem;
+}
+
+.opening__video {
+  width: 100%;
+  max-height: 62vh;
+  object-fit: contain;
+  background: #171310;
+  border: 1px solid rgba(91, 78, 61, 0.35);
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.7);
+}
+
+.opening__skip {
+  justify-self: end;
+}

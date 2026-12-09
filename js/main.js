@@ -66,7 +66,11 @@
     SY.fx.startDust(document.getElementById("dust"));
     wireSoundToggle();
     document.addEventListener("keydown", handleKey);
-    SY.router.go("desk");
+    if (SY.screens && SY.screens.opening) {
+      SY.router.go("opening");
+    } else {
+      SY.router.go("desk");
+    }
   }
 
   if (document.readyState === "loading") {
