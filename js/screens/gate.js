@@ -9,7 +9,11 @@
   const dom = SY.dom;
   const screens = (SY.screens = SY.screens || {});
 
+  /* 当前场景的视差解绑函数；换场景或离开门时调用，防止监听器泄漏。 */
+  let detachSceneParallax = null;
+
   function render(params) {
+    releaseSceneParallax();
     openGate(params.gateId);
   }
 
@@ -23,6 +27,7 @@
   }
 
   function goMap() {
+    releaseSceneParallax();
     SY.router.go("map");
   }
 
@@ -99,7 +104,22 @@
     }
     const banner = dom.el("figure", "gate-banner" + (compact ? " gate-banner--compact" : ""));
     banner.innerHTML = markup;
+    bindSceneParallax(banner);
     return banner;
+  }
+
+  function bindSceneParallax(banner) {
+    releaseSceneParallax();
+    if (SY.parallax) {
+      detachSceneParallax = SY.parallax.attach(banner);
+    }
+  }
+
+  function releaseSceneParallax() {
+    if (detachSceneParallax) {
+      detachSceneParallax();
+      detachSceneParallax = null;
+    }
   }
 
   /* ---------- 门内：时辰 ---------- */

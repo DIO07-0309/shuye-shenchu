@@ -149,6 +149,25 @@
   animation: beam-shift 12s ease-in-out infinite alternate;
 }
 
+/* ---------- 场景视差 ---------- */
+/* --px / --py 由 js/ui/parallax.js 写在场景容器上。
+   用独立的 translate 属性，与图层已有的 transform 动画叠加而不互相覆盖。 */
+.scene__far {
+  translate: calc(var(--px, 0) * 3px) calc(var(--py, 0) * 3px);
+}
+
+.scene__mid {
+  translate: calc(var(--px, 0) * 6px) calc(var(--py, 0) * 6px);
+}
+
+.scene__mist {
+  translate: calc(var(--px, 0) * 8px) calc(var(--py, 0) * 8px);
+}
+
+.scene__sun {
+  translate: calc(var(--px, 0) * 4px) calc(var(--py, 0) * 4px);
+}
+
 /* ---------- 屏幕转场 ---------- */
 .screen {
   animation: ink-in 520ms var(--ease-out) both;
