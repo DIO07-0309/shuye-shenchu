@@ -26,12 +26,17 @@
     return Boolean(window.matchMedia && window.matchMedia(REDUCED_MOTION).matches);
   }
 
-  /* 结果已经出现：收起“略过”，让它不能再丢掉已经展示的结算。 */
+  /* 结果已经出现：让“略过”真正不可用（.btn 的 display 会盖过 [hidden]），
+     并换掉外壳绑在按钮上的处理器，防止它再推进流程。 */
   function hideSkip() {
     const skip = document.querySelector(".interaction__skip");
-    if (skip) {
-      skip.hidden = true;
+    if (!skip || skip.disabled || !skip.parentNode) {
+      return;
     }
+    const inert = skip.cloneNode(true);
+    inert.hidden = true;
+    inert.disabled = true;
+    skip.parentNode.replaceChild(inert, skip);
   }
 
   SY.interactionShared = {

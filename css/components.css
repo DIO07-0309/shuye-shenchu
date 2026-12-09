@@ -2676,7 +2676,8 @@
   background: linear-gradient(90deg, var(--gold), var(--vermilion));
 }
 
-.garden__keyhint {
+.garden__keyhint,
+.garden__hint {
   margin-top: 0.8rem;
   text-align: center;
   font-size: 0.7rem;

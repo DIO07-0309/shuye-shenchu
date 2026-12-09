@@ -35,6 +35,11 @@
   box-sizing: border-box;
 }
 
+/* 作者样式（如 .btn 的 display）不得让 [hidden] 元素重新显示。 */
+[hidden] {
+  display: none !important;
+}
+
 html {
   -webkit-text-size-adjust: 100%;
 }
