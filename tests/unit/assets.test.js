@@ -42,4 +42,32 @@
       SY.router.go("title");
     }
   });
+
+  SY.tests.suite("资产：说话人立绘", function () {
+    const previousState = SY.state.current();
+    try {
+      SY.assets.portraits.achilles = "assets/img/portrait-achilles.webp";
+      SY.state.replace(SY.state.create());
+      SY.router.go("gate", { gateId: "iliad" });
+
+      document.querySelector(".gate-intro .btn").click();
+      document.querySelector(".topics__proceed").click();
+      document.querySelector(".interaction__skip").click();
+
+      const img = document.querySelector(".speaker__portrait");
+      SY.tests.assert(img, "有立绘时渲染小像");
+      SY.tests.equal(img.getAttribute("src"), "assets/img/portrait-achilles.webp", "小像使用资产路径");
+
+      SY.assets.portraits.achilles = null;
+      SY.router.go("gate", { gateId: "iliad" });
+      document.querySelector(".gate-intro .btn").click();
+      document.querySelector(".topics__proceed").click();
+      document.querySelector(".interaction__skip").click();
+      SY.tests.equal(document.querySelector(".speaker__portrait"), null, "无立绘时不渲染空框");
+    } finally {
+      SY.assets.portraits.achilles = null;
+      SY.state.replace(previousState);
+      SY.router.go("title");
+    }
+  });
 })();

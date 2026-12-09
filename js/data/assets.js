@@ -31,5 +31,24 @@
     return typeof value === "string" && value.trim() ? value : null;
   };
 
+  /* 门内说话人姓名 → 立绘 id。没有对应立绘的人（如雅典使节）返回 null。 */
+  const SPEAKER_PORTRAITS = {
+    "阿喀琉斯": "achilles",
+    "赫克托耳": "hector",
+    "普里阿摩斯": "priam",
+    "修昔底德": "thucydides",
+    "哈姆雷特": "hamlet",
+    "笛卡尔": "descartes",
+    "卢梭": "rousseau",
+    "尼采": "nietzsche",
+    "席勒": "schiller",
+    "菲洛斯": "philos",
+  };
+
+  assets.portraitForSpeaker = function (name) {
+    const id = SPEAKER_PORTRAITS[name];
+    return id ? assets.portrait(id) : null;
+  };
+
   SY.assets = assets;
 })();

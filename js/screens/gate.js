@@ -368,6 +368,18 @@
 
   function renderSpeaker(round) {
     const speaker = dom.el("p", "speaker");
+    const portrait = SY.assets && SY.assets.portraitForSpeaker
+      ? SY.assets.portraitForSpeaker(round.speaker)
+      : null;
+    if (portrait) {
+      const img = dom.el("img", "speaker__portrait");
+      img.src = portrait;
+      img.alt = "";
+      img.addEventListener("error", function () {
+        img.remove();
+      }, { once: true });
+      speaker.appendChild(img);
+    }
     speaker.appendChild(document.createTextNode(round.speaker));
     if (round.era) {
       speaker.appendChild(dom.el("span", "speaker__era", round.era));
