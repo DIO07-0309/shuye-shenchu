@@ -71,6 +71,22 @@
   transform: translateY(-12%);
 }
 
+.gate-banner__image {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: sepia(0.18) contrast(0.96) saturate(0.9);
+  mix-blend-mode: multiply;
+  transform: translate(calc(var(--px, 0) * 5px), calc(var(--py, 0) * 5px)) scale(1.02);
+  transition: transform 120ms linear;
+}
+
+.gate-banner--compact .gate-banner__image {
+  height: 7.5rem;
+  object-fit: cover;
+  object-position: center 40%;
+}
+
 .scene {
   display: block;
   width: 100%;

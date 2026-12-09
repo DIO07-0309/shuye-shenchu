@@ -98,14 +98,35 @@
   }
 
   function renderScene(gate, compact) {
+    const image = SY.assets && SY.assets.gateImage ? SY.assets.gateImage(gate.id) : null;
     const markup = SY.scenes && SY.scenes[gate.id];
-    if (!markup) {
+    if (!image && !markup) {
       return document.createDocumentFragment();
     }
     const banner = dom.el("figure", "gate-banner" + (compact ? " gate-banner--compact" : ""));
-    banner.innerHTML = markup;
+    if (image) {
+      renderSceneImage(banner, image, markup);
+    } else {
+      banner.innerHTML = markup;
+    }
     bindSceneParallax(banner);
     return banner;
+  }
+
+  function renderSceneImage(banner, image, markup) {
+    const img = dom.el("img", "gate-banner__image");
+    img.alt = "";
+    img.src = image;
+    img.addEventListener("error", function () {
+      img.remove();
+      if (markup) {
+        banner.innerHTML = markup;
+        bindSceneParallax(banner);
+      } else {
+        banner.hidden = true;
+      }
+    }, { once: true });
+    banner.appendChild(img);
   }
 
   function bindSceneParallax(banner) {
