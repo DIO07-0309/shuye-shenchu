@@ -7,6 +7,9 @@
 
   const SY = (window.SY = window.SY || {});
 
+  /* 启动时若偏好为开，浏览器仍会挂起音频：等第一次手势再恢复。 */
+  let pendingUnlock = false;
+
   function savedPreference(state) {
     return Boolean(state && state.settings && state.settings.sound);
   }
@@ -31,16 +34,55 @@
     );
   }
 
-  /* 启动时把存档里的偏好应用到 WebAudio；浏览器不支持时静默保持关闭。 */
+  function isSoundControl(node) {
+    return Boolean(node && node.closest &&
+      node.closest("#sound-toggle, [data-sound-toggle]"));
+  }
+
+  function cancelUnlock() {
+    pendingUnlock = false;
+    document.removeEventListener("pointerdown", unlock, true);
+    document.removeEventListener("keydown", unlock, true);
+  }
+
+  function releaseUnlock() {
+    cancelUnlock();
+    SY.fx.resume();
+  }
+
+  function unlock(event) {
+    if (!pendingUnlock || isSoundControl(event.target)) {
+      return;
+    }
+    releaseUnlock();
+  }
+
+  function armUnlock() {
+    pendingUnlock = true;
+    document.addEventListener("pointerdown", unlock, true);
+    document.addEventListener("keydown", unlock, true);
+  }
+
+  /* 启动时应用存档里的偏好；若声音已开却被挂起，等一次手势解锁。 */
   function apply(state) {
-    if (savedPreference(state) !== SY.fx.isSoundOn()) {
+    const wanted = savedPreference(state);
+    if (wanted !== SY.fx.isSoundOn()) {
       SY.fx.toggleSound();
+    }
+    if (wanted && SY.fx.isSoundOn()) {
+      armUnlock();
+    } else {
+      cancelUnlock();
     }
     sync();
   }
 
-  /* 点击开关：翻转声音，把实际结果写回存档并同步所有按钮。 */
+  /* 点击开关：第一次点击只负责解锁，不把刚恢复的声音关掉。 */
   function toggle(state) {
+    if (pendingUnlock) {
+      releaseUnlock();
+      return SY.fx.isSoundOn();
+    }
     const enabled = SY.fx.toggleSound();
     if (state && state.settings) {
       state.settings.sound = enabled;

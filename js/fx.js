@@ -153,12 +153,28 @@
     }
     audio.enabled = !audio.enabled;
     if (audio.enabled) {
-      ctx.resume();
       startAmbient();
+      resume();
     } else {
       stopAmbient();
     }
     return audio.enabled;
+  }
+
+  /* 浏览器自动播放策略会挂起音频：在用户手势里恢复，不改变开关状态。 */
+  function resume() {
+    if (!audio.context || typeof audio.context.resume !== "function") {
+      return;
+    }
+    if (audio.context.state !== "suspended") {
+      return;
+    }
+    const attempt = audio.context.resume();
+    if (attempt && typeof attempt.catch === "function") {
+      attempt.catch(function () {
+        /* 浏览器仍拒绝恢复时，保持静音即可，不打断游戏。 */
+      });
+    }
   }
 
   function bell(frequency, duration) {
@@ -206,6 +222,7 @@
   SY.fx = {
     startDust: startDust,
     toggleSound: toggle,
+    resume: resume,
     isSoundOn: function () {
       return audio.enabled;
     },

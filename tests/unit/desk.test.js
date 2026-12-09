@@ -32,23 +32,38 @@
     }
   }
 
-  /* 声音测试不依赖真实 WebAudio：替换开关，记录期望的布尔值。 */
+  /* 声音测试不依赖真实 WebAudio：替换开关与恢复，记录调用次数。 */
   function withStubSound(run) {
-    const originalToggle = SY.fx.toggleSound;
-    const originalIsOn = SY.fx.isSoundOn;
+    const originals = {
+      toggle: SY.fx.toggleSound,
+      isOn: SY.fx.isSoundOn,
+      resume: SY.fx.resume,
+    };
+    const calls = { toggle: 0, resume: 0 };
     let enabled = false;
     SY.fx.isSoundOn = function () {
       return enabled;
     };
     SY.fx.toggleSound = function () {
+      calls.toggle += 1;
       enabled = !enabled;
       return enabled;
     };
+    SY.fx.resume = function () {
+      calls.resume += 1;
+    };
     try {
-      run();
+      run({
+        calls: calls,
+        isEnabled: function () {
+          return enabled;
+        },
+      });
     } finally {
-      SY.fx.toggleSound = originalToggle;
-      SY.fx.isSoundOn = originalIsOn;
+      document.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+      SY.fx.toggleSound = originals.toggle;
+      SY.fx.isSoundOn = originals.isOn;
+      SY.fx.resume = originals.resume;
       SY.sound.sync();
     }
   }
@@ -101,6 +116,10 @@
     withDesk(function () {
       query(".desk__action--map").click();
       SY.tests.equal(SY.router.current().name, "map", "古卷通往门录");
+      const backToDesk = buttonByText(".map-screen__foot", "返回书房");
+      SY.tests.assert(backToDesk, "门录页脚可返回书房");
+      backToDesk.click();
+      SY.tests.equal(SY.router.current().name, "desk", "门录返回书房");
 
       SY.router.go("desk");
       query(".desk__action--study").click();
@@ -156,6 +175,37 @@
         SY.tests.equal(SY.state.current().settings.sound, false, "卷首开关也写回状态");
         SY.tests.equal(option.querySelector("[data-sound-value]").textContent, "关",
           "设置按钮同步关闭");
+      });
+    });
+  });
+
+  SY.tests.suite("书房：刷新后首次手势恢复声音而不关闭偏好", function () {
+    withDesk(function (state) {
+      state.settings.sound = true;
+      withStubSound(function (stub) {
+        SY.sound.apply(state);
+        SY.tests.equal(stub.calls.toggle, 1, "启动时按偏好开启一次");
+        SY.tests.equal(stub.isEnabled(), true, "偏好为开");
+        SY.tests.equal(stub.calls.resume, 0, "未解锁前不恢复");
+
+        document.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+        SY.tests.equal(stub.calls.resume, 1, "第一次手势恢复音频上下文");
+        SY.tests.equal(stub.isEnabled(), true, "恢复不关闭声音");
+        document.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+        SY.tests.equal(stub.calls.resume, 1, "只解锁一次");
+
+        SY.sound.apply(state);
+        const masthead = query("#sound-toggle");
+        masthead.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+        SY.tests.equal(stub.calls.resume, 1, "点开关本身时不提前解锁");
+        masthead.click();
+        SY.tests.equal(stub.calls.resume, 2, "第一次点开关只解锁");
+        SY.tests.equal(stub.isEnabled(), true, "第一次点击不关闭声音");
+        SY.tests.equal(state.settings.sound, true, "偏好保持为开");
+
+        masthead.click();
+        SY.tests.equal(stub.isEnabled(), false, "第二次点击才关闭");
+        SY.tests.equal(state.settings.sound, false, "关闭写回状态");
       });
     });
   });

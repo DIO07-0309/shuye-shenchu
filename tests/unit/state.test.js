@@ -148,4 +148,30 @@
     SY.tests.equal(first.stakeChoice, null, "默认代价抉择为空");
     SY.tests.equal(first.interaction, null, "默认签名机制为空");
   });
+
+  SY.tests.suite("状态重置：缺失设置时补回默认值", function () {
+    const previousState = SY.state.current();
+    const previousStorage = SY.storage;
+    const memory = {};
+    SY.storage = {
+      read: function (key) {
+        return Object.prototype.hasOwnProperty.call(memory, key) ? memory[key] : null;
+      },
+      write: function (key, value) {
+        memory[key] = value;
+      },
+    };
+    try {
+      const state = SY.state.create();
+      state.settings = {};
+      state.flags["kept"] = true;
+      SY.state.replace(state);
+      SY.state.reset();
+      SY.tests.equal(SY.state.current().settings.sound, false, "缺失的声音设置补回默认");
+      SY.tests.equal(SY.state.current().flags["kept"], undefined, "进度仍然清空");
+    } finally {
+      SY.storage = previousStorage;
+      SY.state.replace(previousState);
+    }
+  });
 })();

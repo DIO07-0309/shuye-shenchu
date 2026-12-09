@@ -190,10 +190,10 @@
 
   /* 重置只清进度：声音等偏好属于玩家设置，跨周目保留。 */
   function reset() {
-    const settings = state ? Object.assign({}, state.settings) : null;
+    const settings = state ? state.settings : null;
     state = create();
     if (settings) {
-      state.settings = settings;
+      Object.assign(state.settings, settings);
     }
     save();
   }
@@ -234,7 +234,7 @@
     const next = create();
     next.endingsSeen = previous.endingsSeen.slice();
     next.thoughts.unlocked = previous.thoughts.unlocked.slice();
-    next.settings = Object.assign({}, previous.settings);
+    Object.assign(next.settings, previous.settings);
     const carried = carryableCard(carryThoughtId, next.thoughts);
     if (carried) {
       next.thoughts.active = [carried.id];

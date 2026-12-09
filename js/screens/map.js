@@ -66,6 +66,7 @@
 
   function renderFoot(done, total) {
     const foot = dom.el("div", "map-screen__foot");
+    foot.appendChild(dom.button("返回书房", "btn btn--ghost", openDesk));
     foot.appendChild(dom.button("玩法", "btn btn--ghost", openHelp));
     foot.appendChild(dom.button("思想卷轴", "btn btn--ghost", openStudy));
     foot.appendChild(dom.el("span", "muted", "古卷记得你走过的每一步。"));
@@ -73,6 +74,10 @@
       foot.appendChild(dom.button("合卷 · 查看结局", "btn", openEnding));
     }
     return foot;
+  }
+
+  function openDesk() {
+    SY.router.go("desk");
   }
 
   function openHelp() {
