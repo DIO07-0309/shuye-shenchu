@@ -96,6 +96,10 @@
 ```
 数字人文作品/
 ├─ index.html                 页面骨架与脚本顺序
+├─ assets/
+│  └─ img/                    H3 生成的水墨位图（封面、七门场景、人物立绘）
+├─ tools/
+│  └─ h3_asset.py             本地 H3 资产生成器（视频→抽帧→webp）
 ├─ css/
 │  ├─ base.css                设计变量、纸张/墨色、通用排版
 │  ├─ components.css          按钮、门录、辩经、判词、结局组件
@@ -103,6 +107,7 @@
 ├─ js/
 │  ├─ data/
 │  │  ├─ catalog.js           印记定义与门的登记处
+│  │  ├─ assets.js            H3 位图清单（缺图时回退 SVG）与立绘映射
 │  │  ├─ scenes.js            七幅 SVG 水墨场景
 │  │  ├─ thoughts.js         六张思想卡的内容定义
 │  │  ├─ epilogues.js       人物尾声：按旗帜、印记与同伴关系分档
@@ -205,11 +210,28 @@
 - 增加教师模式：可编辑 `js/data/` 中的文本，替换为不同版本的经典或不同学期篇目。
 - 支持中英双语界面，便于留学生使用。
 
-## 九、本地图像 / 视频模型的接入（MiniMax H3）
+## 九、本地 MiniMax H3 视觉资产
 
-本环境当前无法调用本地部署的 MiniMax H3 图像 / 视频服务：图像工具返回 provider 配置错误与无效凭据，因此本版采用纯 SVG 水墨场景与 CSS 动画。若提供 H3 的 HTTP 端点、模型名与鉴权方式，可以：
+本项目使用本地部署的 MiniMax H3（通过 ComfyUI，`127.0.0.1:8188`）生成水墨风格位图。H3 在本机只提供视频模型，因此静态插画的做法是：**生成短动画视频 → 抽取 60% 处的帧 → 转为 webp**，由 `tools/h3_asset.py` 封装。
 
-1. 用 H3 图像模型生成统一风格的封面与七门场景插画；
-2. 用 H3 视频模型生成短的过场片段（如推门、落印）；
+```powershell
+# 场景图（封面 + 七门）
+python tools/h3_asset.py batch
+# 单张，可指定 prompt 与 seed
+python tools/h3_asset.py one gate-iliad "<prompt>" 92011
+# 人物立绘
+python tools/h3_asset.py portraits
+```
 
-内容层（`js/data/scenes.js`）与界面层已经解耦，替换时只需改动这一处与少量样式，不必触碰游戏引擎。
+- 输出在 `assets/img/*.webp`，脚本自动压到 1.5MB 以内。
+- 已生成：封面、七门场景、十位人物立绘（阿喀琉斯、赫克托耳、普里阿摩斯、修昔底德、哈姆雷特、笛卡尔、卢梭、尼采、席勒、菲洛斯）。
+- 资产清单在 `js/data/assets.js`：有图则显示位图，缺图或加载失败自动回退到 `js/data/scenes.js` 的 SVG 场景，不会出现破图。
+- 立绘按说话人姓名匹配，显示在辩经轮的说话人一栏；没有对应立绘的角色（如雅典使节）不留空框。
+- 生成结果具有随机性，每张都需人工验收，废片换 seed 重跑；原始视频与抽帧保存在 `assets/_h3tmp/`（已 git 忽略）。
+
+若 ComfyUI 未运行，可按以下方式启动：
+
+```powershell
+cd "C:\Users\HP\Desktop\赛马娘AI语音\07-AI视频赛道\ComfyUI_windows_portable"
+.\python_embeded\python.exe -s ComfyUI\main.py --listen 127.0.0.1 --port 8188
+```

@@ -40,6 +40,7 @@
     video.muted = true;
     video.autoplay = true;
     video.playsInline = true;
+    video.poster = "assets/img/opening.webp";
     video.setAttribute("aria-hidden", "true");
     const source = document.createElement("source");
     source.src = "assets/video/opening.mp4";
