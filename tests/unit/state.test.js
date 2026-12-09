@@ -75,6 +75,7 @@
     SY.tests.equal(migrated.gates.iliad.interaction, null, "补上签名机制默认值");
     SY.tests.equal(migrated.companion.bond, 0, "补上同伴默认值");
     SY.tests.equal(migrated.carry, null, "补上周目继承默认值");
+    SY.tests.equal(migrated.settings.sound, false, "补上声音设置默认值");
     SY.tests.equal(migrated.quotes.length, V1_SAVE.quotes.length, "摘句不丢失");
     SY.tests.equal(migrated.endingsSeen.length, V1_SAVE.endingsSeen.length, "结局收集不丢失");
     SY.tests.equal(migrated.flags["honor-first"], true, "旗帜不丢失");
@@ -94,13 +95,15 @@
     };
     const withV2 = Object.assign({}, V1_SAVE, {
       gates: { iliad: v2Gate },
-      carry: { thought: "tragedy" }
+      carry: { thought: "tragedy" },
+      settings: { sound: true }
     });
     const migrated = SY.state.migrate(withV2);
     SY.tests.equal(migrated.gates.iliad.bond, 2, "已有关系值不被清零");
     SY.tests.equal(migrated.gates.iliad.visitedTopics[0], "dawn", "已访问时辰被保留");
     SY.tests.equal(migrated.gates.iliad.futureGateField, 7, "门记录中的未知字段被保留");
     SY.tests.equal(migrated.carry.thought, "tragedy", "周目继承被保留");
+    SY.tests.equal(migrated.settings.sound, true, "已有的声音偏好被保留");
   });
 
   SY.tests.suite("状态读写：load 迁移旧存档", function () {
@@ -130,6 +133,7 @@
     SY.tests.equal(fresh.version, 2, "新状态版本为 2");
     SY.tests.equal(fresh.thoughts.unlocked.length, 0, "新状态没有思想卡");
     SY.tests.equal(fresh.companion.memory.length, 0, "新状态同伴记忆为空");
+    SY.tests.equal(fresh.settings.sound, false, "新状态声音默认关闭");
     SY.tests.assert(SY.catalog.marks.every(function (mark) {
       return fresh.marks[mark.id] === 0;
     }), "六枚印记从零开始");

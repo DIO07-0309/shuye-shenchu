@@ -40,8 +40,9 @@
     return node;
   }
 
-  function clickTitleAction() {
-    requireNode(".title-screen__actions .btn", "题名屏应有进入门录的按钮").click();
+  function enterDeskMap() {
+    SY.router.go("desk");
+    requireNode(".desk__action--map", "书房应有古卷入口").click();
   }
 
   function clickGateEntry() {
@@ -145,8 +146,7 @@
     SY.tests.equal(SY.catalog.gates.length, 7, "应登记七道门");
 
     SY.state.reset();
-    SY.router.go("title");
-    clickTitleAction();
+    enterDeskMap();
 
     SY.mainGates().forEach(function () {
       enterAndFinishGate();
@@ -539,8 +539,7 @@
 
   function playRouteRun(route) {
     SY.state.replace(SY.state.create());
-    SY.router.go("title");
-    clickTitleAction();
+    enterDeskMap();
     SY.mainGates().forEach(function (gate, index) {
       if (index === 3) {
         finishHiddenRouteGate(route);
@@ -656,8 +655,7 @@
           prompt: "试一试机制的外壳。",
         };
 
-        SY.router.go("title");
-        clickTitleAction();
+        enterDeskMap();
         clickGateEntry();
         clickIntroAction();
 
@@ -710,8 +708,7 @@
   }
 
   function enterIliadInteraction() {
-    SY.router.go("title");
-    clickTitleAction();
+    enterDeskMap();
     clickGateEntry();
     clickIntroAction();
     walkTopicsUntil(".interaction-screen");

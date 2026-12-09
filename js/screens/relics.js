@@ -63,9 +63,8 @@
 
   function renderFoot() {
     const foot = dom.el("div", "relics-foot");
-    /* 书房（desk）建成后，这里改为返回书房。 */
-    foot.appendChild(dom.button("返回门录", "btn btn--ghost", function () {
-      SY.router.go("map");
+    foot.appendChild(dom.button("返回书房", "btn btn--ghost", function () {
+      SY.router.go("desk");
     }));
     foot.appendChild(dom.el("span", "muted", "木匣里的旧物，会随你读过的每一卷增多。"));
     return foot;

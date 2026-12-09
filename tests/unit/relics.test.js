@@ -63,8 +63,9 @@
       SY.tests.equal(queryAll(".collection__title").length, 3, "三节各有一个标题");
       const back = query(".relics-foot .btn");
       SY.tests.assert(back, "藏卷阁应有返回按钮");
+      SY.tests.equal(back.textContent, "返回书房", "返回按钮指向书房");
       back.click();
-      SY.tests.equal(SY.router.current().name, "map", "书房建成前暂返门录");
+      SY.tests.equal(SY.router.current().name, "desk", "返回书房");
     });
   });
 

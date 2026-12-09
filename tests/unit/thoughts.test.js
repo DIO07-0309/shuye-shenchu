@@ -179,16 +179,16 @@
     });
   });
 
-  SY.tests.suite("思想卷轴：题名屏与门录的入口", function () {
+  SY.tests.suite("思想卷轴：书房与门录的入口", function () {
     withState(function () {
-      SY.router.go("title");
-      const titleEntry = buttonByText("思想卷轴");
-      SY.tests.assert(titleEntry, "题名屏应有思想卷轴入口");
-      titleEntry.click();
-      SY.tests.equal(SY.router.current().name, "study", "题名屏进入卷轴");
-      SY.tests.equal(SY.router.current().params.from, "title", "记住来处");
+      SY.router.go("desk");
+      const deskEntry = buttonByText("卷轴");
+      SY.tests.assert(deskEntry, "书房应有思想卷轴入口");
+      deskEntry.click();
+      SY.tests.equal(SY.router.current().name, "study", "书房进入卷轴");
+      SY.tests.equal(SY.router.current().params.from, "desk", "记住来处");
       document.querySelector(".study-foot .btn").click();
-      SY.tests.equal(SY.router.current().name, "title", "回到题名");
+      SY.tests.equal(SY.router.current().name, "desk", "回到书房");
 
       SY.router.go("map");
       const mapEntry = buttonByText("思想卷轴");

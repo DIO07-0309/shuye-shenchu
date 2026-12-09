@@ -53,6 +53,7 @@
       thoughts: { unlocked: [], active: [] },
       companion: { bond: 0, memory: [] },
       carry: null,
+      settings: { sound: false },
     };
   }
 
@@ -117,6 +118,19 @@
     return companion;
   }
 
+  /* 旧存档没有设置：补上默认值；已有的声音偏好与未知设置原样保留。 */
+  function mergeSettings(saved) {
+    const settings = { sound: false };
+    if (!isObject(saved)) {
+      return settings;
+    }
+    Object.assign(settings, saved);
+    if (typeof settings.sound !== "boolean") {
+      settings.sound = false;
+    }
+    return settings;
+  }
+
   function migrate(saved) {
     const fresh = create();
     if (!isObject(saved)) {
@@ -133,6 +147,7 @@
     merged.gates = mergeGates(saved.gates);
     merged.thoughts = mergeThoughts(saved.thoughts);
     merged.companion = mergeCompanion(saved.companion);
+    merged.settings = mergeSettings(saved.settings);
     return merged;
   }
 
@@ -173,8 +188,13 @@
     }
   }
 
+  /* 重置只清进度：声音等偏好属于玩家设置，跨周目保留。 */
   function reset() {
+    const settings = state ? Object.assign({}, state.settings) : null;
     state = create();
+    if (settings) {
+      state.settings = settings;
+    }
     save();
   }
 
@@ -214,6 +234,7 @@
     const next = create();
     next.endingsSeen = previous.endingsSeen.slice();
     next.thoughts.unlocked = previous.thoughts.unlocked.slice();
+    next.settings = Object.assign({}, previous.settings);
     const carried = carryableCard(carryThoughtId, next.thoughts);
     if (carried) {
       next.thoughts.active = [carried.id];

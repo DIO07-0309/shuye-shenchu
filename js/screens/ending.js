@@ -331,7 +331,7 @@
   function restart() {
     if (window.confirm("重新开始会抹去当前进度、藏卷与结局收集，确定吗？")) {
       SY.state.reset();
-      SY.router.go("title");
+      SY.router.go("desk");
     }
   }
 

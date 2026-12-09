@@ -70,6 +70,7 @@
       };
       state.companion.bond = 3;
       state.companion.memory = ["记得"];
+      state.settings.sound = true;
       state.endingsSeen = ["tragedy", "reason"];
       state.thoughts.unlocked = ["beauty"];
       state.thoughts.active = ["beauty"];
@@ -90,6 +91,7 @@
       SY.tests.equal(next.carry, null, "未指定时不携带");
       SY.tests.equal(next.thoughts.unlocked.indexOf("beauty") !== -1, true, "思想解锁保留");
       SY.tests.equal(next.endingsSeen.join(","), "tragedy,reason", "结局收集保留");
+      SY.tests.equal(next.settings.sound, true, "声音偏好保留");
     });
   });
 

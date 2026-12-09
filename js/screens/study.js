@@ -9,9 +9,20 @@
   const dom = SY.dom;
   const screens = (SY.screens = SY.screens || {});
 
+  const ORIGINS = {
+    desk: "回到书房",
+    title: "回到题名",
+    map: "回到门录",
+  };
+
+  function originOf(params) {
+    const from = params && params.from;
+    return ORIGINS[from] ? from : "map";
+  }
+
   function render(params) {
     const state = SY.state.current();
-    const origin = params && params.from === "title" ? "title" : "map";
+    const origin = originOf(params);
     SY.thoughts.sync(state);
     SY.state.save(state);
 
@@ -141,10 +152,9 @@
 
   function renderFoot(origin) {
     const foot = dom.el("div", "study-foot");
-    foot.appendChild(dom.button(origin === "title" ? "回到题名" : "回到门录",
-      "btn btn--ghost", function () {
-        SY.router.go(origin);
-      }));
+    foot.appendChild(dom.button(ORIGINS[origin], "btn btn--ghost", function () {
+      SY.router.go(origin);
+    }));
     foot.appendChild(dom.el("span", "muted", "卷上的墨迹，会跟着你走进下一道门。"));
     return foot;
   }

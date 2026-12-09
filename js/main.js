@@ -56,18 +56,17 @@
       return;
     }
     toggle.addEventListener("click", function () {
-      const enabled = SY.fx.toggleSound();
-      toggle.setAttribute("aria-pressed", String(enabled));
-      toggle.textContent = enabled ? "声" : "静";
+      SY.sound.toggle(SY.state.current());
     });
   }
 
   function boot() {
     SY.state.load();
+    SY.sound.apply(SY.state.current());
     SY.fx.startDust(document.getElementById("dust"));
     wireSoundToggle();
     document.addEventListener("keydown", handleKey);
-    SY.router.go("title");
+    SY.router.go("desk");
   }
 
   if (document.readyState === "loading") {
