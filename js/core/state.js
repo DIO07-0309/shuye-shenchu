@@ -1,0 +1,260 @@
+/* ============================================================
+   书页深处 · js/core/state.js
+   状态形状 v2、读写、以及 v1 存档的无损迁移。
+   ============================================================ */
+(function () {
+  "use strict";
+
+  const SY = (window.SY = window.SY || {});
+  const STORAGE_KEY = "shuye-progress-v1";
+  const VERSION = 2;
+
+  let state = null;
+
+  function isObject(value) {
+    return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+  }
+
+  function markIds() {
+    return (SY.catalog.marks || []).map(function (mark) {
+      return mark.id;
+    });
+  }
+
+  function emptyMarks() {
+    const marks = {};
+    markIds().forEach(function (id) {
+      marks[id] = 0;
+    });
+    return marks;
+  }
+
+  function emptyGateRecord() {
+    return {
+      status: "open",
+      round: 0,
+      choices: [],
+      bond: 0,
+      visitedTopics: [],
+      stakeChoice: null,
+      interaction: null,
+    };
+  }
+
+  function create() {
+    return {
+      version: VERSION,
+      marks: emptyMarks(),
+      flags: {},
+      quotes: [],
+      endingsSeen: [],
+      startedAt: Date.now(),
+      gates: {},
+      thoughts: { unlocked: [], active: [] },
+      companion: { bond: 0, memory: [] },
+      carry: null,
+      settings: { sound: false },
+    };
+  }
+
+  function mergeMarks(saved) {
+    const marks = emptyMarks();
+    markIds().forEach(function (id) {
+      if (isObject(saved) && typeof saved[id] === "number") {
+        marks[id] = saved[id];
+      }
+    });
+    return marks;
+  }
+
+  function mergeGateRecord(saved) {
+    const record = emptyGateRecord();
+    if (!isObject(saved)) {
+      return record;
+    }
+    Object.assign(record, saved);
+    if (!Array.isArray(record.choices)) {
+      record.choices = [];
+    }
+    if (!Array.isArray(record.visitedTopics)) {
+      record.visitedTopics = [];
+    }
+    return record;
+  }
+
+  function mergeGates(saved) {
+    const gates = {};
+    if (!isObject(saved)) {
+      return gates;
+    }
+    Object.keys(saved).forEach(function (gateId) {
+      gates[gateId] = mergeGateRecord(saved[gateId]);
+    });
+    return gates;
+  }
+
+  function mergeThoughts(saved) {
+    const thoughts = { unlocked: [], active: [] };
+    if (isObject(saved)) {
+      Object.assign(thoughts, saved);
+    }
+    if (!Array.isArray(thoughts.unlocked)) {
+      thoughts.unlocked = [];
+    }
+    if (!Array.isArray(thoughts.active)) {
+      thoughts.active = [];
+    }
+    return thoughts;
+  }
+
+  function mergeCompanion(saved) {
+    const companion = { bond: 0, memory: [] };
+    if (isObject(saved)) {
+      Object.assign(companion, saved);
+    }
+    if (!Array.isArray(companion.memory)) {
+      companion.memory = [];
+    }
+    return companion;
+  }
+
+  /* 旧存档没有设置：补上默认值；已有的声音偏好与未知设置原样保留。 */
+  function mergeSettings(saved) {
+    const settings = { sound: false };
+    if (!isObject(saved)) {
+      return settings;
+    }
+    Object.assign(settings, saved);
+    if (typeof settings.sound !== "boolean") {
+      settings.sound = false;
+    }
+    return settings;
+  }
+
+  function migrate(saved) {
+    const fresh = create();
+    if (!isObject(saved)) {
+      return fresh;
+    }
+    const startedAt = typeof saved.startedAt === "number" ? saved.startedAt : fresh.startedAt;
+    const merged = Object.assign(fresh, saved);
+    merged.version = VERSION;
+    merged.marks = mergeMarks(saved.marks);
+    merged.flags = isObject(saved.flags) ? Object.assign({}, saved.flags) : {};
+    merged.quotes = Array.isArray(saved.quotes) ? saved.quotes.slice() : [];
+    merged.endingsSeen = Array.isArray(saved.endingsSeen) ? saved.endingsSeen.slice() : [];
+    merged.startedAt = startedAt;
+    merged.gates = mergeGates(saved.gates);
+    merged.thoughts = mergeThoughts(saved.thoughts);
+    merged.companion = mergeCompanion(saved.companion);
+    merged.settings = mergeSettings(saved.settings);
+    return merged;
+  }
+
+  function current() {
+    if (!state) {
+      state = create();
+    }
+    return state;
+  }
+
+  function replace(next) {
+    state = next;
+  }
+
+  function load() {
+    state = create();
+    const raw = SY.storage.read(STORAGE_KEY);
+    if (!raw) {
+      return;
+    }
+    try {
+      state = migrate(JSON.parse(raw));
+    } catch (error) {
+      state = create();
+    }
+  }
+
+  /* 不带参数时保存当前状态；系统层可传入自己操作的状态。 */
+  function save(target) {
+    const stateToSave = target || state;
+    if (!stateToSave) {
+      return;
+    }
+    try {
+      SY.storage.write(STORAGE_KEY, JSON.stringify(stateToSave));
+    } catch (error) {
+      /* 序列化或存储失败不应打断游戏流程。 */
+    }
+  }
+
+  /* 重置只清进度：声音等偏好属于玩家设置，跨周目保留。 */
+  function reset() {
+    const settings = state ? state.settings : null;
+    state = create();
+    if (settings) {
+      Object.assign(state.settings, settings);
+    }
+    save();
+  }
+
+  function gateRecord(gateId, target) {
+    const gates = (target || current()).gates;
+    if (!gates[gateId]) {
+      gates[gateId] = emptyGateRecord();
+    }
+    return gates[gateId];
+  }
+
+  function recordEnding(endingId, target) {
+    const state = target || current();
+    if (!endingId || state.endingsSeen.indexOf(endingId) !== -1) {
+      return;
+    }
+    state.endingsSeen.push(endingId);
+    save(state);
+  }
+
+  /* 只有已知且已解锁的思想卡能被带进下一个周目。 */
+  function carryableCard(thoughtId, thoughts) {
+    if (!thoughtId || thoughts.unlocked.indexOf(thoughtId) === -1) {
+      return null;
+    }
+    return SY.thoughts.cards().filter(function (card) {
+      return card.id === thoughtId;
+    })[0] || null;
+  }
+
+  /* 开始新一周目：保留结局收集与思想解锁，其余归零；
+     可携带一张已解锁的思想卡，并将其内化（含其旗帜）。 */
+  function beginNewRun(carryThoughtId) {
+    const previous = current();
+    /* 玩家可能从未打开卷轴屏，先把印记换来的解锁补记上。 */
+    SY.thoughts.sync(previous);
+    const next = create();
+    next.endingsSeen = previous.endingsSeen.slice();
+    next.thoughts.unlocked = previous.thoughts.unlocked.slice();
+    Object.assign(next.settings, previous.settings);
+    const carried = carryableCard(carryThoughtId, next.thoughts);
+    if (carried) {
+      next.thoughts.active = [carried.id];
+      next.carry = carried.id;
+      next.flags[carried.flag] = true;
+    }
+    state = next;
+    save();
+  }
+
+  SY.state = {
+    create: create,
+    current: current,
+    replace: replace,
+    load: load,
+    save: save,
+    reset: reset,
+    migrate: migrate,
+    gateRecord: gateRecord,
+    recordEnding: recordEnding,
+    beginNewRun: beginNewRun,
+  };
+})();
