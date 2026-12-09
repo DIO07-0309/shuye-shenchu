@@ -18,7 +18,18 @@
       nietzsche: "assets/img/gate-nietzsche.webp",
       schiller: "assets/img/gate-schiller.webp",
     },
-    portraits: {},
+    portraits: {
+      achilles: "assets/img/portrait-achilles.webp",
+      hector: "assets/img/portrait-hector.webp",
+      priam: "assets/img/portrait-priam.webp",
+      thucydides: "assets/img/portrait-thucydides.webp",
+      hamlet: "assets/img/portrait-hamlet.webp",
+      descartes: "assets/img/portrait-descartes.webp",
+      rousseau: "assets/img/portrait-rousseau.webp",
+      nietzsche: "assets/img/portrait-nietzsche.webp",
+      schiller: "assets/img/portrait-schiller.webp",
+      philos: "assets/img/portrait-philos.webp",
+    },
   };
 
   assets.gateImage = function (gateId) {

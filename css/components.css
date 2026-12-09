@@ -366,7 +366,7 @@
   border-radius: 50%;
   object-fit: cover;
   border: 1px solid rgba(156, 58, 38, 0.45);
-  filter: sepia(0.2) contrast(0.98);
+  filter: sepia(0.2) contrast(1.08);
   background: rgba(255, 252, 244, 0.4);
 }
 
