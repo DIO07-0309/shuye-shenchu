@@ -16,6 +16,8 @@
 
   function describe(button, enabled) {
     button.setAttribute("aria-pressed", String(enabled));
+    button.title = enabled ? "关闭生成式音乐" : "开启生成式音乐";
+    button.setAttribute("aria-label", button.title);
     const value = button.querySelector("[data-sound-value]");
     if (value) {
       value.textContent = enabled ? "开" : "关";

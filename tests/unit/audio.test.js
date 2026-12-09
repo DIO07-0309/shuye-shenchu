@@ -75,11 +75,14 @@
     }
   }
 
-  /* 用假构造器替换 AudioContext：验证排程，而不真正发声。 */
+  /* 用假构造器替换 AudioContext：验证排程，而不真正发声。
+     先释放启动时可能已按存档偏好建好的真实上下文，否则 ensureContext
+     会一直复用旧上下文，假构造器根本轮不到。 */
   function withFakeAudio(run) {
     const AudioCtor = window.AudioContext;
     const WebkitCtor = window.webkitAudioContext;
     const fake = fakeAudioContext();
+    SY.fx.resetAudio();
     window.AudioContext = function () {
       return fake;
     };
@@ -87,6 +90,7 @@
     try {
       run(fake);
     } finally {
+      SY.fx.resetAudio();
       window.AudioContext = AudioCtor;
       window.webkitAudioContext = WebkitCtor;
     }

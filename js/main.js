@@ -1,6 +1,6 @@
 /* ============================================================
    书页深处 · main.js
-   启动入口：加载古卷、点亮氛围、接上键盘，然后打开题名屏。
+   启动入口：加载古卷、点亮氛围、接上键盘，然后打开书房。
    ============================================================ */
 (function () {
   "use strict";
@@ -50,12 +50,6 @@
     }
   }
 
-  function describeSoundToggle(toggle) {
-    const enabled = SY.fx.isSoundOn();
-    toggle.title = enabled ? "关闭生成式音乐" : "开启生成式音乐";
-    toggle.setAttribute("aria-label", toggle.title);
-  }
-
   function wireSoundToggle() {
     const toggle = document.getElementById("sound-toggle");
     if (!toggle) {
@@ -63,9 +57,7 @@
     }
     toggle.addEventListener("click", function () {
       SY.sound.toggle(SY.state.current());
-      describeSoundToggle(toggle);
     });
-    describeSoundToggle(toggle);
   }
 
   function boot() {

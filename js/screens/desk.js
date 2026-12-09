@@ -298,6 +298,10 @@
     if (document.querySelector(".settings-backdrop, .help-backdrop")) {
       return;
     }
+    /* 带修饰键的组合留给浏览器（Ctrl+L、Alt+左 等），不吞快捷键。 */
+    if (event.ctrlKey || event.metaKey || event.altKey) {
+      return;
+    }
     if (!/^[1-4]$/.test(event.key)) {
       return;
     }

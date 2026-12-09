@@ -249,6 +249,24 @@
     music.phraseLeft = 0;
   }
 
+  /* 释放音频上下文：停掉音乐、尽力关闭上下文，回到未初始化的静音状态。
+     测试台用它抹平“启动时已按存档偏好建好真实上下文”的环境差异。 */
+  function resetAudio() {
+    stopMusic();
+    const context = audio.context;
+    audio.context = null;
+    audio.master = null;
+    audio.enabled = false;
+    if (context && typeof context.close === "function" && context.state !== "closed") {
+      const closing = context.close();
+      if (closing && typeof closing.catch === "function") {
+        closing.catch(function () {
+          /* 上下文已不可关闭时忽略，保持静音即可。 */
+        });
+      }
+    }
+  }
+
   function toggle() {
     const context = ensureContext();
     if (!context) {
@@ -263,12 +281,14 @@
     return audio.enabled;
   }
 
-  /* 浏览器自动播放策略会挂起音频：在用户手势里恢复，恢复后接上音序器。 */
+  /* 浏览器自动播放策略会挂起音频：在用户手势里恢复，恢复后接上音序器。
+     state 除 "suspended" 外还可能是 Safari 的 "interrupted"，因此只要不是
+     "running" 就重试恢复；startMusic 自身有防重入，重复调用不会重复排程。 */
   function resume() {
     if (!audio.context || typeof audio.context.resume !== "function") {
       return;
     }
-    if (audio.context.state !== "suspended") {
+    if (audio.context.state === "running") {
       startMusic();
       return;
     }
@@ -326,6 +346,7 @@
     startDust: startDust,
     toggleSound: toggle,
     resume: resume,
+    resetAudio: resetAudio,
     isSoundOn: function () {
       return audio.enabled;
     },
