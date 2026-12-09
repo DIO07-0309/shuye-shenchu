@@ -1,6 +1,6 @@
 /* ============================================================
    书页深处 · fx.js
-   氛围：浮尘粒子、合成音效（无外部素材）。
+   氛围：浮尘粒子、合成音效与生成式音乐（无外部素材）。
    ============================================================ */
 (function () {
   "use strict";
@@ -91,14 +91,40 @@
     dustRaf = window.requestAnimationFrame(frame);
   }
 
-  /* ---------- 音效 ---------- */
+  /* ---------- 音效与生成式音乐 ---------- */
+
+  /* D 小调五声音阶，跨两个八度：D3 F3 G3 A3 C4 D4 F4 G4 A4 C5。 */
+  const SCALE = [146.83, 174.61, 196, 220, 261.63, 293.66, 349.23, 392, 440, 523.25];
+  const NOTE_GAP = { min: 1.6, max: 2.4 };
+  const PHRASE_REST = { min: 2.6, max: 3.2 };
+  const PHRASE_NOTES = { min: 3, max: 5 };
 
   const audio = {
     context: null,
     master: null,
-    ambient: null,
     enabled: false,
   };
+
+  const music = {
+    timer: null,
+    voices: [],
+    step: 0,
+    phraseLeft: 0,
+  };
+
+  function scaleIndex(step) {
+    const length = SCALE.length;
+    return ((Math.floor(step) % length) + length) % length;
+  }
+
+  /* 纯函数：第 step 个音的频率与钟声时值；十步一循环。 */
+  function nextNote(step) {
+    const index = scaleIndex(step);
+    return {
+      frequency: SCALE[index],
+      duration: 2.6 + (index % 3) * 0.4,
+    };
+  }
 
   function ensureContext() {
     if (audio.context) {
@@ -115,63 +141,140 @@
     return audio.context;
   }
 
-  function startAmbient() {
-    const ctx = ensureContext();
-    if (!ctx || audio.ambient) {
-      return;
-    }
-    const gain = ctx.createGain();
-    gain.gain.value = 0.012;
-    const low = ctx.createOscillator();
-    low.type = "sine";
-    low.frequency.value = 98;
-    const fifth = ctx.createOscillator();
-    fifth.type = "sine";
-    fifth.frequency.value = 147;
-    low.connect(gain);
-    fifth.connect(gain);
-    gain.connect(audio.master);
-    low.start();
-    fifth.start();
-    audio.ambient = { gain: gain, nodes: [low, fifth] };
+  function randomBetween(range) {
+    return range.min + Math.random() * (range.max - range.min);
   }
 
-  function stopAmbient() {
-    if (!audio.ambient) {
+  function beginPhrase() {
+    const span = PHRASE_NOTES.max - PHRASE_NOTES.min + 1;
+    music.phraseLeft = PHRASE_NOTES.min + Math.floor(Math.random() * span);
+  }
+
+  /* 一声远处的钟：正弦为体，三角波添一点金属光泽，短起音、长衰减。 */
+  function playNote(context, note) {
+    const now = context.currentTime;
+    const envelope = context.createGain();
+    envelope.gain.setValueAtTime(0.0001, now);
+    envelope.gain.exponentialRampToValueAtTime(0.02, now + 0.05);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, now + note.duration);
+    envelope.connect(audio.master);
+
+    const shimmer = context.createGain();
+    shimmer.gain.value = 0.3;
+    shimmer.connect(envelope);
+
+    const sine = context.createOscillator();
+    sine.type = "sine";
+    sine.frequency.value = note.frequency;
+    sine.connect(envelope);
+
+    const triangle = context.createOscillator();
+    triangle.type = "triangle";
+    triangle.frequency.value = note.frequency;
+    triangle.connect(shimmer);
+
+    sine.start(now);
+    triangle.start(now);
+    sine.stop(now + note.duration);
+    triangle.stop(now + note.duration);
+
+    const voice = { oscillators: [sine, triangle], gains: [envelope, shimmer] };
+    sine.onended = function () {
+      releaseVoice(voice);
+    };
+    music.voices.push(voice);
+  }
+
+  function releaseVoice(voice) {
+    const index = music.voices.indexOf(voice);
+    if (index !== -1) {
+      music.voices.splice(index, 1);
+    }
+    voice.gains.forEach(function (gain) {
+      gain.disconnect();
+    });
+  }
+
+  function scheduleNext() {
+    music.timer = null;
+    if (!audio.enabled) {
       return;
     }
-    audio.ambient.nodes.forEach(function (node) {
-      node.stop();
+    const context = ensureContext();
+    if (!context) {
+      return;
+    }
+    if (music.phraseLeft <= 0) {
+      beginPhrase();
+    }
+    playNote(context, nextNote(music.step));
+    music.step += 1;
+    music.phraseLeft -= 1;
+    const gap = music.phraseLeft > 0
+      ? randomBetween(NOTE_GAP)
+      : randomBetween(PHRASE_REST);
+    music.timer = window.setTimeout(scheduleNext, gap * 1000);
+  }
+
+  function startMusic() {
+    if (!audio.enabled || music.timer) {
+      return;
+    }
+    if (!ensureContext() || audio.context.state !== "running") {
+      return;
+    }
+    music.step = 0;
+    music.phraseLeft = 0;
+    scheduleNext();
+  }
+
+  function stopMusic() {
+    if (music.timer) {
+      window.clearTimeout(music.timer);
+      music.timer = null;
+    }
+    const voices = music.voices;
+    music.voices = [];
+    voices.forEach(function (voice) {
+      voice.oscillators.forEach(function (oscillator) {
+        oscillator.onended = null;
+        oscillator.stop();
+        oscillator.disconnect();
+      });
+      voice.gains.forEach(function (gain) {
+        gain.disconnect();
+      });
     });
-    audio.ambient = null;
+    music.step = 0;
+    music.phraseLeft = 0;
   }
 
   function toggle() {
-    const ctx = ensureContext();
-    if (!ctx) {
+    const context = ensureContext();
+    if (!context) {
       return false;
     }
     audio.enabled = !audio.enabled;
     if (audio.enabled) {
-      startAmbient();
       resume();
     } else {
-      stopAmbient();
+      stopMusic();
     }
     return audio.enabled;
   }
 
-  /* 浏览器自动播放策略会挂起音频：在用户手势里恢复，不改变开关状态。 */
+  /* 浏览器自动播放策略会挂起音频：在用户手势里恢复，恢复后接上音序器。 */
   function resume() {
     if (!audio.context || typeof audio.context.resume !== "function") {
       return;
     }
     if (audio.context.state !== "suspended") {
+      startMusic();
       return;
     }
     const attempt = audio.context.resume();
-    if (attempt && typeof attempt.catch === "function") {
-      attempt.catch(function () {
+    if (attempt && typeof attempt.then === "function") {
+      attempt.then(startMusic).catch(function () {
         /* 浏览器仍拒绝恢复时，保持静音即可，不打断游戏。 */
       });
     }
@@ -226,6 +329,7 @@
     isSoundOn: function () {
       return audio.enabled;
     },
+    nextNote: nextNote,
     bell: bell,
     brush: brush,
   };

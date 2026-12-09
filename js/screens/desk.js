@@ -248,7 +248,7 @@
     button.type = "button";
     button.setAttribute("data-sound-toggle", "");
     button.appendChild(dom.el("span", "settings-option__name", "声音"));
-    button.appendChild(dom.el("span", "settings-option__desc", "环境低音与钟声"));
+    button.appendChild(dom.el("span", "settings-option__desc", "缓慢音阶与钟声"));
     const value = dom.el("span", "settings-option__value");
     value.setAttribute("data-sound-value", "");
     button.appendChild(value);

@@ -50,6 +50,12 @@
     }
   }
 
+  function describeSoundToggle(toggle) {
+    const enabled = SY.fx.isSoundOn();
+    toggle.title = enabled ? "关闭生成式音乐" : "开启生成式音乐";
+    toggle.setAttribute("aria-label", toggle.title);
+  }
+
   function wireSoundToggle() {
     const toggle = document.getElementById("sound-toggle");
     if (!toggle) {
@@ -57,7 +63,9 @@
     }
     toggle.addEventListener("click", function () {
       SY.sound.toggle(SY.state.current());
+      describeSoundToggle(toggle);
     });
+    describeSoundToggle(toggle);
   }
 
   function boot() {
