@@ -137,6 +137,7 @@
 │  │  ├─ gate.js              门内辩经流程
 │  │  ├─ interaction.js       门内机制调度：外壳、跳过与只结算一次
 │  │  ├─ help.js              玩法说明浮层
+│  │  ├─ relics.js            藏卷阁：摘句、结局收集与成就（结局屏共用）
 │  │  └─ ending.js            谱系雷达图、结局判词、成就、余音、读书笔记导出
 │  └─ main.js                 启动入口与全局键盘
 ├─ tests/
@@ -151,6 +152,7 @@
 │  │  ├─ bonds.test.js        关系：档位、同伴、代价接入与界面语气
 │  │  ├─ thoughts.test.js     思想卷轴：门槛、上限、旗帜、卷轴屏与选项接入
 │  │  ├─ carry.test.js        周目继承：重开、携带思想卡与结局屏入口
+│  │  ├─ relics.test.js       藏卷阁：路由、三节渲染与结局屏复用
 │  │  ├─ flags.test.js        内容接线：话题与代价旗帜都有落点
 │  │  ├─ interactions.test.js 机制：注册表、调度与七种机制的单元测试
 │  │  └─ interaction-content.test.js  机制内容：类型、必填字段与结果旗帜

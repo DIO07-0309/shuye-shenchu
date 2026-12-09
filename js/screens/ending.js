@@ -10,39 +10,6 @@
   const screens = (SY.screens = SY.screens || {});
   const SVG_NS = "http://www.w3.org/2000/svg";
 
-  const PROFILES = {
-    tragedy: {
-      title: "与命运对饮的人",
-      subtitle: "荷马的子嗣",
-      text: "你选择了有限性的一边：人能够依靠理性生活，但理性并不保证成功与幸福。你愿意在明知结局的情况下行动，这正是悲剧意识最古老也最勇敢的形态。",
-    },
-    power: {
-      title: "看穿城墙的人",
-      subtitle: "修昔底德的学徒",
-      text: "你总要先问：谁在说话，谁得利，谁承担代价。你看重审慎与真实，胜过漂亮的辞令；但也请记得，洞悉权力并不等于屈服于权力。",
-    },
-    reason: {
-      title: "在怀疑中醒来的人",
-      subtitle: "笛卡尔的梦游者",
-      text: "你不肯接受未经审查的观念。你把一切悬置，只为找到不可动摇的起点。代价是孤独：当世界被还原为广延，那个“我”也必须独自承担真理。",
-    },
-    contract: {
-      title: "在公意中寻找自由的人",
-      subtitle: "卢梭的公民",
-      text: "你相信自由不是为所欲为，而是共同为自己立法。你关心正当性，也关心共同体的纽带；但公意的名义，历史上也曾被滥用。愿你的契约始终留有余地。",
-    },
-    critique: {
-      title: "为价值重新估价的人",
-      subtitle: "尼采的锤子",
-      text: "你不满足于“本来如此”。你追问道德背后的历史、代价与怨恨，愿意敲一敲那些看似坚固的价值。只是锤子之后，还需要一点建造的耐心。",
-    },
-    beauty: {
-      title: "在游戏中成为人的人",
-      subtitle: "席勒的同游者",
-      text: "你希望感性与理性不是敌人。你不愿用压抑换取秩序，而是想让生命在审美中自由地舒展。这条路柔软，却并不容易。",
-    },
-  };
-
   /* ---------- SVG 小工具 ---------- */
 
   function svgEl(tag, attrs) {
@@ -138,7 +105,8 @@
     const state = SY.state.current();
     const entries = SY.marks.entries(state);
     const topId = entries[0].mark.id;
-    const profile = PROFILES[topId] || PROFILES.reason;
+    const relics = SY.screens.relics;
+    const profile = relics.profiles[topId] || relics.profiles.reason;
     SY.state.recordEnding(topId, state);
     const notes = buildNotes(entries, profile);
 
@@ -146,9 +114,9 @@
     wrap.appendChild(renderHead(el, profile));
     wrap.appendChild(el("p", "ending__text", profile.text));
     wrap.appendChild(renderRadarSection(el, entries));
-    wrap.appendChild(renderCollection(el));
-    wrap.appendChild(renderGallery(el, topId));
-    wrap.appendChild(renderAchievements(el));
+    wrap.appendChild(relics.collection(el, state));
+    wrap.appendChild(relics.gallery(el, state, topId));
+    wrap.appendChild(relics.achievements(el, state));
     wrap.appendChild(renderEpilogues(el));
     wrap.appendChild(el("h3", "collection__title", "你的读书笔记（可导出）"));
     wrap.appendChild(el("pre", "notes-preview", notes));
@@ -223,95 +191,6 @@
 
   function goMap() {
     SY.router.go("map");
-  }
-
-  function renderCollection(el) {
-    const state = SY.state.current();
-    const section = el("div", "collection");
-    section.appendChild(el("h3", "collection__title", "藏卷阁 · 你在途中收下的句子"));
-
-    if (!state.quotes.length) {
-      section.appendChild(el("p", "muted", "此卷尚空。重读一遍，也许会有不同的句子留下。"));
-      return section;
-    }
-
-    const list = el("ul", "collection__list");
-    state.quotes.forEach(function (quote) {
-      const item = el("li", "collection__item");
-      item.appendChild(document.createTextNode("「" + quote.text + "」"));
-      const source = el("small", "", quote.source + " · " + quote.gate);
-      item.appendChild(source);
-      list.appendChild(item);
-    });
-    section.appendChild(list);
-    return section;
-  }
-
-  /* ---------- 结局收集与成就 ---------- */
-
-  function renderGallery(el, currentId) {
-    const state = SY.state.current();
-    const ids = Object.keys(PROFILES);
-    const section = el("div", "collection");
-    section.appendChild(el("h3", "collection__title",
-      "结局收集 · " + state.endingsSeen.length + " / " + ids.length));
-
-    const grid = el("div", "ending-grid");
-    ids.forEach(function (id) {
-      const profile = PROFILES[id];
-      const seen = state.endingsSeen.indexOf(id) !== -1;
-      const card = el("div", "ending-card" +
-        (seen ? "" : " ending-card--locked") +
-        (id === currentId ? " ending-card--current" : ""));
-      card.appendChild(el("strong", "", seen ? profile.title : "？？？"));
-      card.appendChild(el("small", "", seen ? profile.subtitle : "尚未读到的判词"));
-      grid.appendChild(card);
-    });
-    section.appendChild(grid);
-    return section;
-  }
-
-  function achievements(state) {
-    const doneGates = Object.keys(state.gates).filter(function (id) {
-      return state.gates[id].status === "done";
-    });
-    const allMain = SY.mainGates().every(function (gate) {
-      return state.gates[gate.id] && state.gates[gate.id].status === "done";
-    });
-    return [
-      { name: "初入书页", desc: "走过第一道门", unlocked: doneGates.length >= 1 },
-      { name: "六门皆过", desc: "读完六部经典", unlocked: allMain },
-      { name: "雾中之门", desc: "找到第七扇门", unlocked: Boolean(state.gates.schiller && state.gates.schiller.status === "done") },
-      { name: "藏卷十句", desc: "收下十句原文", unlocked: state.quotes.length >= 10 },
-      { name: "藏卷十八", desc: "收下十八句原文", unlocked: state.quotes.length >= 18 },
-      { name: "六印俱全", desc: "六枚印记均不低于 3", unlocked: SY.catalog.marks.every(function (mark) {
-        return (state.marks[mark.id] || 0) >= 3;
-      }) },
-      { name: "歧路之人", desc: "读出三种不同的结局", unlocked: state.endingsSeen.length >= 3 },
-    ];
-  }
-
-  function renderAchievements(el) {
-    const state = SY.state.current();
-    const list = achievements(state);
-    const unlocked = list.filter(function (item) {
-      return item.unlocked;
-    }).length;
-
-    const section = el("div", "collection");
-    section.appendChild(el("h3", "collection__title",
-      "成就 · " + unlocked + " / " + list.length));
-
-    const ul = el("ul", "achievements");
-    list.forEach(function (item) {
-      const li = el("li", "achievement" + (item.unlocked ? " achievement--unlocked" : ""));
-      li.appendChild(el("span", "achievement__mark", item.unlocked ? "●" : "○"));
-      li.appendChild(el("span", "", item.name));
-      li.appendChild(el("span", "achievement__desc", item.desc));
-      ul.appendChild(li);
-    });
-    section.appendChild(ul);
-    return section;
   }
 
   /* ---------- 余音 ---------- */

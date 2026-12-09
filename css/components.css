@@ -1142,6 +1142,39 @@
   border-top: 1px solid rgba(91, 78, 61, 0.25);
 }
 
+/* ---------- 藏卷阁 ---------- */
+.relics-screen__head {
+  padding-bottom: 1rem;
+  border-bottom: 2px solid var(--ink);
+}
+
+.relics-screen__title {
+  margin-top: 0.4rem;
+  font-family: var(--kai);
+  font-size: clamp(1.6rem, 5vw, 2.1rem);
+  font-weight: 400;
+  letter-spacing: 0.16em;
+}
+
+.relics-screen__hint {
+  margin-top: 0.6rem;
+  font-family: var(--kai);
+  font-size: 0.88rem;
+  line-height: 1.95;
+  color: var(--ink-soft);
+}
+
+.relics-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin-top: 1.8rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid rgba(91, 78, 61, 0.25);
+}
+
 /* ---------- 门内机制 · 命运天平 ---------- */
 .balance {
   margin-top: 1.4rem;
