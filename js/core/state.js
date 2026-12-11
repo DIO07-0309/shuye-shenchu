@@ -10,6 +10,7 @@
   const VERSION = 2;
 
   let state = null;
+  let saveSuspended = false;
 
   function isObject(value) {
     return Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -48,6 +49,7 @@
       flags: {},
       quotes: [],
       endingsSeen: [],
+      verdictHistory: [],
       startedAt: Date.now(),
       gates: {},
       thoughts: { unlocked: [], active: [] },
@@ -143,6 +145,8 @@
     merged.flags = isObject(saved.flags) ? Object.assign({}, saved.flags) : {};
     merged.quotes = Array.isArray(saved.quotes) ? saved.quotes.slice() : [];
     merged.endingsSeen = Array.isArray(saved.endingsSeen) ? saved.endingsSeen.slice() : [];
+    merged.verdictHistory = Array.isArray(saved.verdictHistory)
+      ? saved.verdictHistory.slice() : [];
     merged.startedAt = startedAt;
     merged.gates = mergeGates(saved.gates);
     merged.thoughts = mergeThoughts(saved.thoughts);
@@ -175,10 +179,11 @@
     }
   }
 
-  /* 不带参数时保存当前状态；系统层可传入自己操作的状态。 */
+  /* 不带参数时保存当前状态；系统层可传入自己操作的状态。
+     存档挂起期间（回忆重演中）任何 save() 都不落盘，防止沙盒状态泄漏。 */
   function save(target) {
     const stateToSave = target || state;
-    if (!stateToSave) {
+    if (!stateToSave || saveSuspended) {
       return;
     }
     try {
@@ -233,6 +238,7 @@
     SY.thoughts.sync(previous);
     const next = create();
     next.endingsSeen = previous.endingsSeen.slice();
+    next.verdictHistory = previous.verdictHistory.slice();
     next.thoughts.unlocked = previous.thoughts.unlocked.slice();
     Object.assign(next.settings, previous.settings);
     const carried = carryableCard(carryThoughtId, next.thoughts);
@@ -243,6 +249,11 @@
     }
     state = next;
     save();
+  }
+
+  /* 重演期间挂起写盘：任何 save() 调用都被忽略，防止沙盒状态泄漏进存档。 */
+  function suspendSave(flag) {
+    saveSuspended = Boolean(flag);
   }
 
   SY.state = {
@@ -256,5 +267,6 @@
     gateRecord: gateRecord,
     recordEnding: recordEnding,
     beginNewRun: beginNewRun,
+    suspendSave: suspendSave,
   };
 })();
