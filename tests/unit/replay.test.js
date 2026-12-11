@@ -56,4 +56,75 @@
     SY.tests.equal(SY.state.current().verdictHistory.length, 0, "重新开始时清空");
     restoreSave(snapshot);
   });
+
+  SY.tests.suite("回忆重演 · 生命周期", function () {
+    const snapshot = SY.storage.read(STORAGE_KEY);
+    const saved = SY.state.current();
+    const record = SY.state.gateRecord("iliad", saved);
+    record.status = "done";
+    const historyBefore = saved.verdictHistory.length;
+
+    SY.tests.assert(SY.replay.start("iliad"), "过门后可以发起重演");
+    SY.tests.assert(SY.replay.isActive(), "重演进行中");
+    const sandbox = SY.state.current();
+    SY.tests.assert(sandbox !== saved, "当前状态已切换为沙盒");
+    SY.tests.equal(sandbox.marks.tragedy, 0, "沙盒是白纸");
+    const storedAtStart = SY.storage.read(STORAGE_KEY);
+
+    const gate = SY.gateById("iliad");
+    const choice = SY.gates.visibleChoices(sandbox, gate.rounds[0])[0];
+    SY.gates.choose(sandbox, gate, choice);
+    SY.tests.equal(sandbox.gates.iliad.choices.length, 1, "引擎在沙盒上照常结算");
+    SY.tests.equal(SY.storage.read(STORAGE_KEY), storedAtStart, "挂起期间选签不落盘");
+
+    const entry = SY.replay.finish();
+    SY.tests.assert(entry && entry.gateId === "iliad", "finish 返回判词条目");
+    SY.tests.assert(entry.title && entry.title.length > 0, "判词标题已捕获");
+    SY.tests.equal(entry.choices.length, 1, "选择快照随条目入档");
+    SY.tests.equal(entry.stakeChoice, null, "未到代价则记录为 null");
+    SY.tests.assert(SY.state.current() === saved, "真实状态引用已恢复");
+    SY.tests.equal(saved.verdictHistory.length, historyBefore + 1, "历史新增一条");
+    SY.tests.equal(SY.storage.read(STORAGE_KEY), JSON.stringify(saved), "真实存档已写盘");
+    SY.tests.assert(!SY.replay.isActive(), "重演已结束");
+    restoreSave(snapshot);
+  });
+
+  SY.tests.suite("回忆重演 · 中途离开", function () {
+    const snapshot = SY.storage.read(STORAGE_KEY);
+    const saved = SY.state.current();
+    const record = SY.state.gateRecord("iliad", saved);
+    record.status = "done";
+    const historyBefore = saved.verdictHistory.length;
+    const body = JSON.stringify(saved);
+
+    SY.tests.assert(SY.replay.start("iliad"), "发起重演");
+    const gate = SY.gateById("iliad");
+    const choice = SY.gates.visibleChoices(SY.state.current(), gate.rounds[0])[0];
+    SY.gates.choose(SY.state.current(), gate, choice);
+    SY.replay.abort();
+    SY.tests.assert(SY.state.current() === saved, "真实状态引用已恢复");
+    SY.tests.equal(JSON.stringify(SY.state.current()), body, "真实状态内容分毫未动");
+    SY.tests.equal(saved.verdictHistory.length, historyBefore, "中途离开不写历史");
+    SY.tests.assert(!SY.replay.isActive(), "重演已结束");
+    SY.replay.abort();
+    SY.tests.assert(SY.state.current() === saved, "abort 幂等，不改变状态");
+    restoreSave(snapshot);
+  });
+
+  SY.tests.suite("回忆重演 · 三次为限", function () {
+    const state = SY.state.current();
+    const keep = state.verdictHistory;
+    state.verdictHistory = [];
+    [1, 2, 3, 4].forEach(function (n) {
+      state.verdictHistory = SY.replay.remember(
+        state.verdictHistory, makeEntry("iliad", "判词" + n, n));
+    });
+    SY.tests.equal(state.verdictHistory.length, 3, "每门只留最近三次");
+    SY.tests.equal(state.verdictHistory[0].title, "判词2", "最旧的被忘却");
+    SY.tests.equal(state.verdictHistory[2].title, "判词4", "最新一条在末尾");
+    state.verdictHistory = SY.replay.remember(
+      state.verdictHistory, makeEntry("thucydides", "别门判词", 5));
+    SY.tests.equal(state.verdictHistory.length, 4, "不同门互不影响");
+    state.verdictHistory = keep;
+  });
 })();

@@ -1,0 +1,108 @@
+/* ============================================================
+   书页深处 · js/systems/replay.js
+   回忆重演：在一次性沙盒状态里重走已过的门，判词记入历史。
+   真实存档在重演期间挂起写盘；结束或离开时恢复，绝不残留沙盒。
+   ============================================================ */
+(function () {
+  "use strict";
+
+  const SY = window.SY;
+  const HISTORY_LIMIT = 3;
+  let active = null; /* { gateId, savedState } */
+
+  function isActive() {
+    return Boolean(active);
+  }
+
+  function currentGateId() {
+    return active ? active.gateId : null;
+  }
+
+  function start(gateId) {
+    if (active || !SY.gateById(gateId)) {
+      return false;
+    }
+    const savedState = SY.state.current();
+    if (SY.gates.record(savedState, gateId).status !== "done") {
+      return false;
+    }
+    const sandbox = SY.state.create();
+    Object.assign(sandbox.settings, savedState.settings);
+    active = { gateId: gateId, savedState: savedState };
+    SY.state.replace(sandbox);
+    SY.state.suspendSave(true);
+    SY.router.go("gate", { gateId: gateId });
+    return true;
+  }
+
+  /* 每门只保留最近 HISTORY_LIMIT 次：第 4 次挤掉最旧的一条。 */
+  function remember(history, entry) {
+    const others = history.filter(function (item) {
+      return item.gateId !== entry.gateId;
+    });
+    const mine = history.filter(function (item) {
+      return item.gateId === entry.gateId;
+    });
+    mine.push(entry);
+    while (mine.length > HISTORY_LIMIT) {
+      mine.shift();
+    }
+    return others.concat(mine);
+  }
+
+  function restore() {
+    SY.state.suspendSave(false);
+    SY.state.replace(active.savedState);
+    active = null;
+  }
+
+  function capture(sandbox, gateId) {
+    const gate = SY.gateById(gateId);
+    const record = SY.gates.record(sandbox, gateId);
+    const verdict = SY.gates.verdict(sandbox, gate);
+    return {
+      gateId: gateId,
+      title: verdict.title,
+      text: verdict.text,
+      choices: record.choices.map(function (chosen) {
+        return {
+          round: chosen.round,
+          choiceId: chosen.choiceId,
+          text: chosen.text,
+          note: chosen.note || "",
+        };
+      }),
+      stakeChoice: record.stakeChoice,
+      interactionSummary: record.interaction ? (record.interaction.summary || "") : "",
+      finishedAt: Date.now(),
+    };
+  }
+
+  function finish() {
+    if (!active) {
+      return null;
+    }
+    const entry = capture(SY.state.current(), active.gateId);
+    restore();
+    const state = SY.state.current();
+    state.verdictHistory = remember(state.verdictHistory || [], entry);
+    SY.state.save(state);
+    return entry;
+  }
+
+  function abort() {
+    if (active) {
+      restore();
+    }
+  }
+
+  SY.replay = {
+    HISTORY_LIMIT: HISTORY_LIMIT,
+    isActive: isActive,
+    gateId: currentGateId,
+    start: start,
+    finish: finish,
+    abort: abort,
+    remember: remember,
+  };
+})();
