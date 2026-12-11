@@ -167,4 +167,54 @@
     SY.replay.abort();
     restoreSave(snapshot);
   });
+
+  SY.tests.suite("回忆重演 · 对照屏", function () {
+    const state = SY.state.current();
+    const keep = state.verdictHistory;
+    state.verdictHistory = [
+      makeEntry("iliad", "荣誉的影子", 1),
+      makeEntry("iliad", "有限者之勇", 2),
+    ];
+    state.verdictHistory[0].text = "旧读法的正文";
+    state.verdictHistory[1].text = "新读法的正文";
+
+    SY.screens.replay.render({ gateId: "iliad" });
+    let text = document.getElementById("app").textContent;
+    SY.tests.assert(text.indexOf("本次重演") !== -1, "左栏标题存在");
+    SY.tests.assert(text.indexOf("新读法的正文") !== -1, "左栏为本次判词");
+    SY.tests.assert(text.indexOf("旧读法的正文") !== -1, "右栏默认对比上一次");
+
+    SY.screens.replay.render({ gateId: "iliad", compare: 0 });
+    text = document.getElementById("app").textContent;
+    SY.tests.assert(text.indexOf("第 1 次") !== -1, "可切换历史对象");
+
+    state.verdictHistory = [makeEntry("iliad", "孤本判词", 3)];
+    SY.screens.replay.render({ gateId: "iliad" });
+    text = document.getElementById("app").textContent;
+    SY.tests.assert(text.indexOf("此门尚无更早的判词") !== -1, "单条时给出空状态");
+
+    state.verdictHistory = keep;
+    SY.screens.replay.render({ gateId: "iliad" });
+    SY.tests.assert(document.getElementById("app").textContent.indexOf("此门尚无判词记录") !== -1,
+      "无历史时引导文案");
+  });
+
+  SY.tests.suite("回忆重演 · 判词对照跳转", function () {
+    const snapshot = SY.storage.read(STORAGE_KEY);
+    const saved = SY.state.current();
+    const record = SY.state.gateRecord("iliad", saved);
+    record.status = "done";
+    SY.replay.start("iliad");
+    const sandbox = SY.state.current();
+    const gate = SY.gateById("iliad");
+    SY.gates.complete(sandbox, gate);
+    SY.screens.gate.renderVerdict(gate);
+    const compareButton = document.querySelector(".verdict__actions .btn");
+    compareButton.click();
+    const compareText = document.getElementById("app").textContent;
+    SY.tests.assert(compareText.indexOf("本次重演") !== -1, "点击对照判词进入对照屏");
+    SY.tests.assert(!SY.replay.isActive(), "对照时重演已结算");
+    SY.tests.assert(saved.verdictHistory.length >= 1, "判词已入历史");
+    restoreSave(snapshot);
+  });
 })();

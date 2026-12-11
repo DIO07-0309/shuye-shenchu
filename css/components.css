@@ -3165,3 +3165,80 @@
 .replay-banner__text {
   color: rgba(70, 40, 30, 0.9);
 }
+
+/* ---------- 对照屏 ---------- */
+
+.replay-compare__head {
+  margin-bottom: 1rem;
+}
+
+.replay-compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (max-width: 48rem) {
+  .replay-compare {
+    grid-template-columns: 1fr;
+  }
+}
+
+.replay-compare__panel {
+  padding: 1rem;
+  border: 1px solid rgba(120, 60, 40, 0.35);
+  border-radius: 4px;
+  background: rgba(255, 252, 245, 0.85);
+}
+
+.replay-compare__kicker {
+  margin: 0 0 0.5rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  color: rgba(70, 40, 30, 0.65);
+}
+
+.replay-compare__verdict {
+  margin: 0 0 0.5rem;
+}
+
+.replay-compare__text {
+  margin: 0 0 0.75rem;
+}
+
+.replay-compare__switcher {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.replay-compare__switch.is-active {
+  border-style: solid;
+  font-weight: 600;
+}
+
+.replay-compare__choices {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.replay-compare__choice {
+  padding: 0.35rem 0;
+  border-top: 1px dashed rgba(120, 60, 40, 0.25);
+}
+
+.replay-compare__round {
+  display: inline-block;
+  margin-right: 0.5rem;
+  font-size: 0.8rem;
+  color: rgba(70, 40, 30, 0.65);
+}
+
+.replay-compare__actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
