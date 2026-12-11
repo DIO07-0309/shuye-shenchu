@@ -32,6 +32,21 @@
     }
   }
 
+  /* Esc 退出重演：机制屏（.interaction-screen）把 Esc 让给机制自身的"略过"，
+     帮助浮层打开时同样让位；其余阶段 Esc 等效横幅上的「离开回忆」。 */
+  function handleReplayKey(event) {
+    if (event.key !== "Escape" || !active) {
+      return;
+    }
+    if (document.querySelector(".interaction-screen") ||
+        document.querySelector(".help-backdrop")) {
+      return;
+    }
+    event.preventDefault();
+    abort();
+    SY.router.go("map");
+  }
+
   function start(gateId) {
     if (active || !SY.gateById(gateId)) {
       return false;
@@ -46,6 +61,7 @@
     SY.state.replace(sandbox);
     SY.state.suspendSave(true);
     window.addEventListener("error", handleUncaught);
+    document.addEventListener("keydown", handleReplayKey);
     SY.router.go("gate", { gateId: gateId });
     return true;
   }
@@ -69,6 +85,7 @@
     const saved = active.savedState;
     active = null;
     window.removeEventListener("error", handleUncaught);
+    document.removeEventListener("keydown", handleReplayKey);
     SY.state.suspendSave(false);
     SY.state.replace(saved);
   }

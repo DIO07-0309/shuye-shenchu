@@ -283,4 +283,27 @@
     SY.tests.assert(SY.storage.read(STORAGE_KEY) !== before, "挂起已解除，存档恢复写入");
     restoreSave(snapshot);
   });
+
+  SY.tests.suite("回忆重演 · Esc 退出", function () {
+    const snapshot = SY.storage.read(STORAGE_KEY);
+    const saved = SY.state.current();
+    SY.state.gateRecord("iliad", saved).status = "done";
+    SY.replay.start("iliad");
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    SY.tests.assert(!SY.replay.isActive(), "Esc 退出重演");
+    SY.tests.assert(SY.state.current() === saved, "真实状态已恢复");
+    SY.tests.equal(SY.router.current().name, "map", "Esc 后回到门录");
+
+    /* 机制屏把 Esc 让给机制自身的"略过"：交互屏存在时不退出。 */
+    SY.replay.start("iliad");
+    const shell = document.createElement("div");
+    shell.className = "topics-screen interaction-screen";
+    document.getElementById("app").appendChild(shell);
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    SY.tests.assert(SY.replay.isActive(), "机制屏上 Esc 不退出重演");
+    shell.remove();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    SY.tests.assert(!SY.replay.isActive(), "机制屏关闭后 Esc 正常退出");
+    restoreSave(snapshot);
+  });
 })();
