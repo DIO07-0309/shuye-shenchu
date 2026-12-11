@@ -50,17 +50,18 @@
     });
   }
 
-  SY.tests.suite("藏卷阁：注册为路由并渲染三节与返回", function () {
+  SY.tests.suite("藏卷阁：注册为路由并渲染四节与返回", function () {
     withState(function () {
       const relics = SY.screens.relics;
-      ["render", "collection", "gallery", "achievements"].forEach(function (name) {
+      ["render", "collection", "gallery", "achievements", "verdictArchive"].forEach(function (name) {
         SY.tests.equal(typeof relics[name], "function", "藏卷阁导出 " + name);
       });
       SY.router.go("relics");
       SY.tests.assert(query(".collection__title"), "藏卷阁标题存在");
       SY.tests.assert(query(".ending-grid"), "结局收集网格存在");
       SY.tests.assert(query(".achievements"), "成就列表存在");
-      SY.tests.equal(queryAll(".collection__title").length, 3, "三节各有一个标题");
+      SY.tests.assert(query(".verdict-archive"), "判词对照档案存在");
+      SY.tests.equal(queryAll(".collection__title").length, 4, "四节各有一个标题");
       const back = query(".relics-foot .btn");
       SY.tests.assert(back, "藏卷阁应有返回按钮");
       SY.tests.equal(back.textContent, "返回书房", "返回按钮指向书房");
@@ -121,12 +122,16 @@
     });
   });
 
-  SY.tests.suite("藏卷阁：三节只依据传入的状态", function () {
+  SY.tests.suite("藏卷阁：各节只依据传入的状态", function () {
     withState(function () {
       const current = SY.state.current();
       const other = SY.state.create();
       other.quotes.push({ id: "q1", text: "传入的句子", source: "出处", gate: "门" });
       other.endingsSeen = ["reason"];
+      other.verdictHistory = [{
+        gateId: "iliad", title: "传入的判词", text: "传入的正文", choices: [],
+        stakeChoice: null, interactionSummary: "", finishedAt: 1,
+      }];
       SY.state.gateRecord("iliad", other).status = "done";
 
       const el = SY.dom.el;
@@ -138,6 +143,10 @@
       const gallery = SY.screens.relics.gallery(el, other, "reason");
       SY.tests.equal(gallery.querySelectorAll(".ending-card--current").length, 1,
         "当前结局高亮");
+
+      const archive = SY.screens.relics.verdictArchive(el, other);
+      SY.tests.assert(archive.textContent.indexOf("传入的判词") !== -1, "档案取自传入状态");
+      SY.tests.assert(archive.textContent.indexOf("传入的正文") !== -1, "档案判词正文可见");
 
       const achievements = SY.screens.relics.achievements(el, other);
       SY.tests.assert(achievements.querySelector(".achievement--unlocked"),

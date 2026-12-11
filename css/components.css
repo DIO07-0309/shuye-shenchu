@@ -3242,3 +3242,30 @@
   gap: 0.75rem;
   margin-top: 1rem;
 }
+
+/* ---------- 判词对照档案 ---------- */
+
+.verdict-archive__gate {
+  margin: 0 0 1rem;
+}
+
+.verdict-archive__book {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.verdict-archive__item {
+  padding: 0.5rem 0;
+  border-top: 1px dashed rgba(120, 60, 40, 0.25);
+}
+
+.verdict-archive__head {
+  margin: 0 0 0.25rem;
+  font-weight: 600;
+}
+
+.verdict-archive__text {
+  margin: 0;
+  font-size: 0.92rem;
+  color: rgba(70, 40, 30, 0.85);
+}

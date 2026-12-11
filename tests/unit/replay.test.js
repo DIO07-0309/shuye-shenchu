@@ -217,4 +217,25 @@
     SY.tests.assert(saved.verdictHistory.length >= 1, "判词已入历史");
     restoreSave(snapshot);
   });
+
+  SY.tests.suite("回忆重演 · 藏卷阁档案", function () {
+    const state = SY.state.current();
+    const keep = state.verdictHistory;
+    state.verdictHistory = [
+      makeEntry("iliad", "荣誉的影子", 1),
+      makeEntry("iliad", "有限者之勇", 2),
+    ];
+    state.verdictHistory[1].text = "第二次读法的正文";
+
+    const section = SY.screens.relics.verdictArchive(SY.dom.el, state);
+    const text = section.textContent;
+    SY.tests.assert(text.indexOf("判词对照") !== -1, "档案区标题存在");
+    SY.tests.assert(text.indexOf("《伊利亚特》") !== -1, "按门分组陈列");
+    SY.tests.assert(text.indexOf("第 2 次") !== -1, "条目带次序");
+    SY.tests.assert(text.indexOf("第二次读法的正文") !== -1, "判词正文可见");
+
+    const empty = SY.screens.relics.verdictArchive(SY.dom.el, { verdictHistory: [] });
+    SY.tests.assert(empty.textContent.indexOf("木匣中还没有对照的判词") !== -1, "空状态文案");
+    state.verdictHistory = keep;
+  });
 })();

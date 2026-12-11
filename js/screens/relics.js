@@ -76,6 +76,7 @@
     wrap.appendChild(renderHead(state));
     wrap.appendChild(collection(dom.el, state));
     wrap.appendChild(gallery(dom.el, state, null));
+    wrap.appendChild(verdictArchive(dom.el, state));
     wrap.appendChild(achievements(dom.el, state));
     wrap.appendChild(renderFoot());
     dom.show(wrap);
@@ -127,6 +128,47 @@
     return section;
   }
 
+  /* ---------- 判词对照 ---------- */
+
+  /* 每门最多陈列三次历史判词（忘却规则由 SY.replay.remember 保证）。 */
+  function verdictArchive(el, state) {
+    const section = el("div", "collection verdict-archive");
+    section.appendChild(el("h3", "collection__title", "判词对照 · 每门最近三次"));
+    const history = state.verdictHistory || [];
+    if (!history.length) {
+      section.appendChild(el("p", "muted",
+        "木匣中还没有对照的判词。过门之后，可从门录「重演此门」开始。"));
+      return section;
+    }
+    SY.catalog.gates.forEach(function (gate) {
+      const entries = history.filter(function (item) {
+        return item.gateId === gate.id;
+      });
+      if (entries.length) {
+        section.appendChild(renderGateHistory(el, gate, entries));
+      }
+    });
+    return section;
+  }
+
+  function renderGateHistory(el, gate, entries) {
+    const block = el("div", "verdict-archive__gate");
+    block.appendChild(el("h4", "verdict-archive__book", gate.book));
+    entries.forEach(function (entry, index) {
+      const item = el("div", "verdict-archive__item");
+      item.appendChild(el("p", "verdict-archive__head",
+        "第 " + (index + 1) + " 次 · " + entry.title + formatDate(entry.finishedAt)));
+      item.appendChild(el("p", "verdict-archive__text", entry.text));
+      block.appendChild(item);
+    });
+    return block;
+  }
+
+  function formatDate(finishedAt) {
+    const date = new Date(finishedAt);
+    return "（" + (date.getMonth() + 1) + " 月 " + date.getDate() + " 日）";
+  }
+
   /* ---------- 成就 ---------- */
 
   function achievementList(state) {
@@ -176,6 +218,7 @@
     collection: collection,
     gallery: gallery,
     achievements: achievements,
+    verdictArchive: verdictArchive,
     profiles: PROFILES,
   };
   SY.router.register("relics", screens.relics);
