@@ -2283,7 +2283,8 @@
     const record = SY.state.gateRecord("iliad", state);
     record.status = "done";
     record.verdict = SY.gates.verdict(state, SY.gateById("iliad")).title;
-    const historyBefore = state.verdictHistory.length;
+    /* 环境无关：清空历史基线，两次重演后恰为两条（不受每门三次忘却裁剪影响）。 */
+    state.verdictHistory = [];
 
     /* 第一次重演：每轮选第一项，代价选第一项。 */
     SY.replay.start("iliad");
@@ -2309,7 +2310,7 @@
     });
     const secondEntry = SY.replay.finish();
 
-    SY.tests.assert(SY.state.current().verdictHistory.length === historyBefore + 2,
+    SY.tests.assert(SY.state.current().verdictHistory.length === 2,
       "两次重演各记一判");
     SY.tests.assert(secondEntry.title && secondEntry.title.length > 0, "第二次判词已捕获");
 

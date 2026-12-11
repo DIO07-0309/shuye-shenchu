@@ -66,7 +66,8 @@
     const saved = SY.state.current();
     const record = SY.state.gateRecord("iliad", saved);
     record.status = "done";
-    const historyBefore = saved.verdictHistory.length;
+    /* 环境无关：清空历史基线，追加行为不受每门三次忘却裁剪的影响。 */
+    saved.verdictHistory = [];
 
     SY.tests.assert(SY.replay.start("iliad"), "过门后可以发起重演");
     SY.tests.assert(SY.replay.isActive(), "重演进行中");
@@ -87,7 +88,7 @@
     SY.tests.equal(entry.choices.length, 1, "选择快照随条目入档");
     SY.tests.equal(entry.stakeChoice, null, "未到代价则记录为 null");
     SY.tests.assert(SY.state.current() === saved, "真实状态引用已恢复");
-    SY.tests.equal(saved.verdictHistory.length, historyBefore + 1, "历史新增一条");
+    SY.tests.equal(saved.verdictHistory.length, 1, "历史新增一条");
     SY.tests.equal(SY.storage.read(STORAGE_KEY), JSON.stringify(saved), "真实存档已写盘");
     SY.tests.assert(!SY.replay.isActive(), "重演已结束");
     restoreSave(snapshot);
@@ -250,23 +251,23 @@
   SY.tests.suite("回忆重演 · 首过入史", function () {
     const snapshot = SY.storage.read(STORAGE_KEY);
     const state = SY.state.current();
-    const historyBefore = state.verdictHistory.length;
     const gate = SY.gateById("iliad");
-    /* 环境无关：无论存档里此门是否已过，都先把门记录拨回未过再验证首过入史。 */
+    /* 环境无关：清空历史基线并把门拨回未过，验证首过入史（不受忘却裁剪影响）。 */
+    state.verdictHistory = [];
     SY.state.gateRecord("iliad", state).status = "open";
 
     SY.gates.complete(state, gate);
-    SY.tests.equal(state.verdictHistory.length, historyBefore + 1, "首次过门判词入历史");
+    SY.tests.equal(state.verdictHistory.length, 1, "首次过门判词入历史");
     const entry = state.verdictHistory[state.verdictHistory.length - 1];
     SY.tests.assert(entry.title && entry.title.length > 0, "正式判词标题已捕获");
     SY.tests.equal(entry.gateId, "iliad", "条目归属此门");
 
     SY.gates.complete(state, gate);
-    SY.tests.equal(state.verdictHistory.length, historyBefore + 1, "重复结算不重复入史");
+    SY.tests.equal(state.verdictHistory.length, 1, "重复结算不重复入史");
 
     SY.replay.start("iliad");
     SY.gates.complete(SY.state.current(), gate);
-    SY.tests.equal(state.verdictHistory.length, historyBefore + 1, "沙盒结算不入史");
+    SY.tests.equal(state.verdictHistory.length, 1, "沙盒结算不入史");
     SY.replay.abort();
     restoreSave(snapshot);
   });
