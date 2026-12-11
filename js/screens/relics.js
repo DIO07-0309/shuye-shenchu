@@ -166,6 +166,10 @@
 
   function formatDate(finishedAt) {
     const date = new Date(finishedAt);
+    /* 防御：存档被手工编辑或将来教师模式导入脏数据时，不产生「NaN 月」文本。 */
+    if (isNaN(date.getTime())) {
+      return "（日期未知）";
+    }
     return "（" + (date.getMonth() + 1) + " 月 " + date.getDate() + " 日）";
   }
 

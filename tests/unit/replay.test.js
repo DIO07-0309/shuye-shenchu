@@ -237,6 +237,13 @@
 
     const empty = SY.screens.relics.verdictArchive(SY.dom.el, { verdictHistory: [] });
     SY.tests.assert(empty.textContent.indexOf("木匣中还没有对照的判词") !== -1, "空状态文案");
+
+    /* 防御：非法时间戳（手工编辑/将来导入脏数据）不产生 NaN 文本。 */
+    const dirty = SY.screens.relics.verdictArchive(SY.dom.el, {
+      verdictHistory: [makeEntry("iliad", "坏时间判词", "垃圾")],
+    });
+    SY.tests.assert(dirty.textContent.indexOf("NaN") === -1, "非法时间不产生 NaN 文本");
+    SY.tests.assert(dirty.textContent.indexOf("日期未知") !== -1, "非法时间给出兜底文案");
     state.verdictHistory = keep;
   });
 
