@@ -18,6 +18,20 @@
     return active ? active.gateId : null;
   }
 
+  /* 未捕获错误安全网：重演期间任何异常先恢复真实状态（解除存档挂起），
+     再回到门录交还控制权；错误本身不吞掉，浏览器仍会照常上报。 */
+  function handleUncaught() {
+    if (!active) {
+      return;
+    }
+    abort();
+    try {
+      SY.router.go("map");
+    } catch (routeError) {
+      /* 路由失败也不阻断错误的默认上报。 */
+    }
+  }
+
   function start(gateId) {
     if (active || !SY.gateById(gateId)) {
       return false;
@@ -31,6 +45,7 @@
     active = { gateId: gateId, savedState: savedState };
     SY.state.replace(sandbox);
     SY.state.suspendSave(true);
+    window.addEventListener("error", handleUncaught);
     SY.router.go("gate", { gateId: gateId });
     return true;
   }
@@ -51,9 +66,11 @@
   }
 
   function restore() {
-    SY.state.suspendSave(false);
-    SY.state.replace(active.savedState);
+    const saved = active.savedState;
     active = null;
+    window.removeEventListener("error", handleUncaught);
+    SY.state.suspendSave(false);
+    SY.state.replace(saved);
   }
 
   /* 从指定状态捕获一门的判词条目；门未登记在目录时返回 null（不入史）。 */

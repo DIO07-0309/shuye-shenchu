@@ -263,4 +263,24 @@
     SY.replay.abort();
     restoreSave(snapshot);
   });
+
+  SY.tests.suite("回忆重演 · 异常安全网", function () {
+    const snapshot = SY.storage.read(STORAGE_KEY);
+    const saved = SY.state.current();
+    SY.state.gateRecord("iliad", saved).status = "done";
+    const historyBefore = saved.verdictHistory.length;
+    SY.replay.start("iliad");
+    SY.tests.assert(SY.replay.isActive(), "重演进行中");
+    /* 模拟重演期间任何未捕获异常 */
+    window.dispatchEvent(new ErrorEvent("error", { message: "模拟重演异常" }));
+    SY.tests.assert(!SY.replay.isActive(), "异常后重演自动恢复");
+    SY.tests.assert(SY.state.current() === saved, "真实状态引用已恢复");
+    SY.tests.equal(saved.verdictHistory.length, historyBefore, "异常不写判词历史");
+    const before = SY.storage.read(STORAGE_KEY);
+    const probe = SY.state.create();
+    probe.marks.reason = 6;
+    SY.state.save(probe);
+    SY.tests.assert(SY.storage.read(STORAGE_KEY) !== before, "挂起已解除，存档恢复写入");
+    restoreSave(snapshot);
+  });
 })();
