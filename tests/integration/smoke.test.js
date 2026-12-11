@@ -48,7 +48,8 @@
   }
 
   function clickGateEntry() {
-    requireNode(".gate-node .btn", "门录上应有可以进入的门").click();
+    /* 只点"未过且已解锁"的门卡按钮：已过的门现在有「重演此门」，不能误点。 */
+    requireNode(".gate-node--open .btn", "门录上应有可以进入的门").click();
   }
 
   function clickIntroAction() {

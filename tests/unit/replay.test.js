@@ -8,8 +8,12 @@
   const SY = window.SY;
   const STORAGE_KEY = "shuye-progress-v1";
 
-  /* 测试后把真实存档写回去，避免污染后续套件。 */
+  /* 测试后把真实存档写回去，避免污染后续套件；
+     若上一步套件留下活跃的重演，先结束它，防止沙盒状态泄漏给后续套件。 */
   function restoreSave(snapshot) {
+    if (SY.replay.isActive()) {
+      SY.replay.abort();
+    }
     SY.storage.write(STORAGE_KEY, snapshot || "");
     SY.state.load();
   }
@@ -126,5 +130,41 @@
       state.verdictHistory, makeEntry("thucydides", "别门判词", 5));
     SY.tests.equal(state.verdictHistory.length, 4, "不同门互不影响");
     state.verdictHistory = keep;
+  });
+
+  SY.tests.suite("回忆重演 · 门内横幅", function () {
+    const snapshot = SY.storage.read(STORAGE_KEY);
+    const saved = SY.state.current();
+    SY.state.gateRecord("iliad", saved).status = "done";
+    SY.replay.start("iliad");
+    SY.screens.gate.render({ gateId: "iliad" });
+    const text = document.getElementById("app").textContent;
+    SY.tests.assert(text.indexOf("回忆重演") !== -1, "横幅提示回忆模式");
+    SY.tests.assert(text.indexOf("离开回忆") !== -1, "横幅带离开按钮");
+    SY.replay.abort();
+    restoreSave(snapshot);
+  });
+
+  SY.tests.suite("回忆重演 · 门录入口与判词分支", function () {
+    const snapshot = SY.storage.read(STORAGE_KEY);
+    const saved = SY.state.current();
+    const record = SY.state.gateRecord("iliad", saved);
+    record.status = "done";
+    record.verdict = "有限者之勇";
+    SY.screens.map.render();
+    SY.tests.assert(document.getElementById("app").textContent.indexOf("重演此门") !== -1,
+      "已过的门显示重演按钮");
+
+    SY.replay.start("iliad");
+    const sandbox = SY.state.current();
+    const gate = SY.gateById("iliad");
+    SY.gates.complete(sandbox, gate);
+    SY.screens.gate.renderVerdict(gate);
+    const verdictText = document.getElementById("app").textContent;
+    SY.tests.assert(verdictText.indexOf("对照判词") !== -1, "重演中判词屏提供对照入口");
+    SY.tests.assert(verdictText.indexOf("收下判词") === -1, "重演中不显示回到门录按钮");
+    /* 本套件不再往下点：对照屏属于 Task 4 的测试范围。 */
+    SY.replay.abort();
+    restoreSave(snapshot);
   });
 })();
