@@ -56,8 +56,12 @@
     active = null;
   }
 
+  /* 从指定状态捕获一门的判词条目；门未登记在目录时返回 null（不入史）。 */
   function capture(sandbox, gateId) {
     const gate = SY.gateById(gateId);
+    if (!gate) {
+      return null;
+    }
     const record = SY.gates.record(sandbox, gateId);
     const verdict = SY.gates.verdict(sandbox, gate);
     return {
@@ -84,6 +88,9 @@
     }
     const entry = capture(SY.state.current(), active.gateId);
     restore();
+    if (!entry) {
+      return null;
+    }
     const state = SY.state.current();
     state.verdictHistory = remember(state.verdictHistory || [], entry);
     SY.state.save(state);
@@ -104,5 +111,6 @@
     finish: finish,
     abort: abort,
     remember: remember,
+    capture: capture,
   };
 })();

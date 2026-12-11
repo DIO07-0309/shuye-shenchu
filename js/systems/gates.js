@@ -93,8 +93,17 @@
 
   function complete(state, gate) {
     const gateRecord = record(state, gate.id);
+    const firstSettle = gateRecord.status !== "done";
     gateRecord.status = "done";
     gateRecord.verdict = verdict(state, gate).title;
+    if (firstSettle && !(SY.replay && SY.replay.isActive())) {
+      /* 首次正式过门：判词入史，成为此后对照的基线；
+         沙盒内的结算不入史，由重演结束时统一记档。 */
+      const entry = SY.replay.capture(state, gate.id);
+      if (entry) {
+        state.verdictHistory = SY.replay.remember(state.verdictHistory || [], entry);
+      }
+    }
     SY.state.save(state);
   }
 

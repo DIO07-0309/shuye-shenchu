@@ -193,10 +193,11 @@
     text = document.getElementById("app").textContent;
     SY.tests.assert(text.indexOf("此门尚无更早的判词") !== -1, "单条时给出空状态");
 
-    state.verdictHistory = keep;
+    state.verdictHistory = [];
     SY.screens.replay.render({ gateId: "iliad" });
     SY.tests.assert(document.getElementById("app").textContent.indexOf("此门尚无判词记录") !== -1,
       "无历史时引导文案");
+    state.verdictHistory = keep;
   });
 
   SY.tests.suite("回忆重演 · 判词对照跳转", function () {
@@ -237,5 +238,29 @@
     const empty = SY.screens.relics.verdictArchive(SY.dom.el, { verdictHistory: [] });
     SY.tests.assert(empty.textContent.indexOf("木匣中还没有对照的判词") !== -1, "空状态文案");
     state.verdictHistory = keep;
+  });
+
+  SY.tests.suite("回忆重演 · 首过入史", function () {
+    const snapshot = SY.storage.read(STORAGE_KEY);
+    const state = SY.state.current();
+    const historyBefore = state.verdictHistory.length;
+    const gate = SY.gateById("iliad");
+    /* 环境无关：无论存档里此门是否已过，都先把门记录拨回未过再验证首过入史。 */
+    SY.state.gateRecord("iliad", state).status = "open";
+
+    SY.gates.complete(state, gate);
+    SY.tests.equal(state.verdictHistory.length, historyBefore + 1, "首次过门判词入历史");
+    const entry = state.verdictHistory[state.verdictHistory.length - 1];
+    SY.tests.assert(entry.title && entry.title.length > 0, "正式判词标题已捕获");
+    SY.tests.equal(entry.gateId, "iliad", "条目归属此门");
+
+    SY.gates.complete(state, gate);
+    SY.tests.equal(state.verdictHistory.length, historyBefore + 1, "重复结算不重复入史");
+
+    SY.replay.start("iliad");
+    SY.gates.complete(SY.state.current(), gate);
+    SY.tests.equal(state.verdictHistory.length, historyBefore + 1, "沙盒结算不入史");
+    SY.replay.abort();
+    restoreSave(snapshot);
   });
 })();
