@@ -48,7 +48,8 @@
   }
 
   function clickGateEntry() {
-    requireNode(".gate-node .btn", "门录上应有可以进入的门").click();
+    /* 只点"未过且已解锁"的门卡按钮：已过的门现在有「重演此门」，不能误点。 */
+    requireNode(".gate-node--open .btn", "门录上应有可以进入的门").click();
   }
 
   function clickIntroAction() {
@@ -2264,5 +2265,61 @@
         });
       });
     });
+  });
+})();
+
+/* ============================================================
+   对照重演 · 系统级端到端：两次重演、两次判词、对照屏渲染。
+   ============================================================ */
+(function () {
+  "use strict";
+
+  const SY = window.SY;
+  const STORAGE_KEY = "shuye-progress-v1";
+
+  SY.tests.suite("对照重演 · 两次重演两份判词", function () {
+    const snapshot = SY.storage.read(STORAGE_KEY);
+    const state = SY.state.current();
+    const record = SY.state.gateRecord("iliad", state);
+    record.status = "done";
+    record.verdict = SY.gates.verdict(state, SY.gateById("iliad")).title;
+    /* 环境无关：清空历史基线，两次重演后恰为两条（不受每门三次忘却裁剪影响）。 */
+    state.verdictHistory = [];
+
+    /* 第一次重演：每轮选第一项，代价选第一项。 */
+    SY.replay.start("iliad");
+    let sandbox = SY.state.current();
+    const gate = SY.gateById("iliad");
+    gate.rounds.forEach(function (round, index) {
+      SY.gates.choose(sandbox, gate, SY.gates.visibleChoices(sandbox, round)[0]);
+      if (index === 1 && gate.stake) {
+        SY.stakes.resolve(sandbox, gate, gate.stake.options[0].id);
+      }
+    });
+    const firstEntry = SY.replay.finish();
+
+    /* 第二次重演：每轮选第二项，代价选第二项。 */
+    SY.replay.start("iliad");
+    sandbox = SY.state.current();
+    gate.rounds.forEach(function (round, index) {
+      const options = SY.gates.visibleChoices(sandbox, round);
+      SY.gates.choose(sandbox, gate, options[Math.min(1, options.length - 1)]);
+      if (index === 1 && gate.stake) {
+        SY.stakes.resolve(sandbox, gate, gate.stake.options[1].id);
+      }
+    });
+    const secondEntry = SY.replay.finish();
+
+    SY.tests.assert(SY.state.current().verdictHistory.length === 2,
+      "两次重演各记一判");
+    SY.tests.assert(secondEntry.title && secondEntry.title.length > 0, "第二次判词已捕获");
+
+    SY.screens.replay.render({ gateId: "iliad" });
+    const text = document.getElementById("app").textContent;
+    SY.tests.assert(text.indexOf(secondEntry.title) !== -1, "对照屏左栏为本次重演");
+    SY.tests.assert(text.indexOf(firstEntry.title) !== -1, "对照屏右栏为上一次判词");
+
+    SY.storage.write(STORAGE_KEY, snapshot || "");
+    SY.state.load();
   });
 })();

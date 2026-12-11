@@ -124,6 +124,11 @@
 
     if (record.status === "done") {
       body.appendChild(dom.el("p", "gate-node__status", "已过此门 · " + (record.verdict || "")));
+      const action = dom.el("div", "gate-node__action");
+      action.appendChild(dom.button("重演此门", "btn btn--ghost", function () {
+        SY.replay.start(gate.id);
+      }));
+      body.appendChild(action);
     } else if (unlocked) {
       body.appendChild(dom.el("p", "gate-node__status",
         record.round > 0 ? "辩经中 · 第 " + (record.round + 1) + " 问" : "门已开启"));

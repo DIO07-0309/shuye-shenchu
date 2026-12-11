@@ -88,6 +88,9 @@
 
   function renderPlate(gate) {
     const plate = dom.el("div", "gate-plate");
+    if (SY.replay && SY.replay.isActive()) {
+      plate.appendChild(replayBanner());
+    }
     const meta = dom.el("div", "gate-plate__meta");
     meta.appendChild(dom.el("span", "", "第 " + gate.order + " 门"));
     meta.appendChild(dom.el("span", "", gate.chapter));
@@ -95,6 +98,19 @@
     plate.appendChild(dom.el("h2", "gate-plate__book", gate.book));
     plate.appendChild(dom.el("p", "gate-plate__place", gate.place));
     return plate;
+  }
+
+  /* 回忆重演横幅：门内每个阶段都复用 renderPlate，一处插入全程可见。 */
+  function replayBanner() {
+    const banner = dom.el("div", "replay-banner");
+    banner.appendChild(dom.el("span", "replay-banner__text",
+      "回忆重演 · 此卷不影响你的进度"));
+    banner.appendChild(dom.button("离开回忆", "btn btn--ghost replay-banner__exit",
+      function () {
+        SY.replay.abort();
+        SY.router.go("map");
+      }));
+    return banner;
   }
 
   function renderScene(gate, compact) {
@@ -493,7 +509,16 @@
     card.appendChild(chips);
 
     const actions = dom.el("div", "verdict__actions");
-    actions.appendChild(dom.button("收下判词 · 回到门录", "btn", goMap));
+    if (SY.replay && SY.replay.isActive()) {
+      actions.appendChild(dom.button("对照判词", "btn", function () {
+        const entry = SY.replay.finish();
+        if (entry) {
+          SY.router.go("replay-compare", { gateId: entry.gateId });
+        }
+      }));
+    } else {
+      actions.appendChild(dom.button("收下判词 · 回到门录", "btn", goMap));
+    }
     card.appendChild(actions);
 
     wrap.appendChild(card);
@@ -530,6 +555,6 @@
     });
   }
 
-  screens.gate = { render: render, renderPlate: renderPlate };
+  screens.gate = { render: render, renderPlate: renderPlate, renderVerdict: renderVerdict };
   SY.router.register("gate", screens.gate);
 })();
