@@ -168,10 +168,14 @@
       SY.tests.equal(state.thoughts.active[0], "tragedy", "点击后内化");
       SY.tests.equal(document.querySelector(".study-active__item").textContent,
         "有死者之明", "显示当前内化");
-      SY.tests.equal(document.querySelector('[data-thought="tragedy"] button').textContent,
-        "取消内化", "按钮变为取消");
-      document.querySelector('[data-thought="tragedy"] button').click();
+      const replacement = document.querySelector('[data-thought="tragedy"] button');
+      SY.tests.equal(replacement.textContent, "取消内化", "按钮变为取消");
+      SY.tests.equal(document.activeElement, replacement, "重渲染后焦点回到卡片");
+      replacement.click();
       SY.tests.equal(state.thoughts.active.length, 0, "再次点击取消");
+      SY.tests.equal(document.activeElement,
+        document.querySelector('[data-thought="tragedy"] button'),
+        "取消内化后焦点仍回到卡片");
       SY.tests.equal("thought:tragedy" in state.flags, false, "取消后删除旗帜");
 
       document.querySelector(".study-foot .btn").click();

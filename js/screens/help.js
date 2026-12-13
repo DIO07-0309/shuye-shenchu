@@ -9,8 +9,8 @@
   const dom = SY.dom;
   const screens = (SY.screens = SY.screens || {});
 
-  /* 打开浮层的元素：关闭时把焦点还给它。 */
-  let opener = null;
+  /* 焦点陷阱的释放函数：关闭时解绑键盘并把焦点还给打开者。 */
+  let releaseTrap = null;
 
   const HELP_ENTRIES = [
     ["六枚印记", "每一次选择都会在悲剧、权力、理性、契约、谱系、审美六枚印记上留下分值；结局的谱系图由此绘成。"],
@@ -25,7 +25,7 @@
     if (document.querySelector(".help-backdrop")) {
       return;
     }
-    opener = document.activeElement;
+    const opener = document.activeElement;
     const backdrop = dom.el("div", "help-backdrop");
     const panel = buildPanel();
     backdrop.appendChild(panel);
@@ -36,6 +36,7 @@
     });
     document.body.appendChild(backdrop);
     document.addEventListener("keydown", handleKeydown);
+    releaseTrap = SY.focus.trap(panel, opener);
     const closeButton = panel.querySelector("button");
     if (closeButton) {
       closeButton.focus();
@@ -77,10 +78,10 @@
     }
     backdrop.remove();
     document.removeEventListener("keydown", handleKeydown);
-    if (opener && typeof opener.focus === "function") {
-      opener.focus();
+    if (releaseTrap) {
+      releaseTrap();
+      releaseTrap = null;
     }
-    opener = null;
   }
 
   screens.help = { open: open, close: close };

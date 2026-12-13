@@ -118,10 +118,16 @@
     return ["一", "二", "三", "四", "五", "六"][index] || String(index + 1);
   }
 
+  /* 枝条 id 进 HTML id 前先收敛成安全字符，避免空格等破坏选择器。 */
+  function detailIdFor(branchId) {
+    return "doubt-detail-" + branchId.replace(/[^A-Za-z0-9_-]/g, "-");
+  }
+
   function buildBranch(branch, index) {
     const className = "doubt-branch" + (branch.strikeable ? "" : " doubt-branch--cogito");
     const item = dom.el("li", className);
     item.setAttribute("data-branch-id", branch.id);
+    const detailId = detailIdFor(branch.id);
     const button = dom.el("button", "doubt-branch__button");
     button.type = "button";
     button.setAttribute("data-branch-id", branch.id);
@@ -129,6 +135,7 @@
       button.setAttribute("aria-pressed", "false");
     } else {
       button.setAttribute("aria-expanded", "false");
+      button.setAttribute("aria-controls", detailId);
     }
     button.appendChild(dom.el("span", "doubt-branch__index", toChineseIndex(index)));
     const body = dom.el("span", "doubt-branch__body");
@@ -137,6 +144,7 @@
       branch.strikeable ? "可划去" : "划不掉"));
     button.appendChild(body);
     const detail = dom.el("p", "doubt-branch__detail", branch.detail);
+    detail.id = detailId;
     detail.hidden = true;
     item.appendChild(button);
     item.appendChild(detail);

@@ -12,16 +12,19 @@
   /* 当前场景的视差解绑函数；换场景或离开门时调用，防止监听器泄漏。 */
   let detachSceneParallax = null;
 
+  /* 缺少或未知的 gateId 不抛错：退回门录，而不是停在空白页。 */
   function render(params) {
     releaseSceneParallax();
-    openGate(params.gateId);
-  }
-
-  function openGate(gateId) {
-    const gate = SY.gateById(gateId);
+    const gateId = params && params.gateId;
+    const gate = gateId ? SY.gateById(gateId) : null;
     if (!gate) {
+      SY.router.go("map");
       return;
     }
+    openGate(gate);
+  }
+
+  function openGate(gate) {
     const record = SY.gates.record(SY.state.current(), gate.id);
     renderGateIntro(gate, record.status === "done");
   }

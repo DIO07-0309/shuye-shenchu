@@ -140,6 +140,7 @@
         return;
       }
       render({ from: origin });
+      restoreCardFocus(card.id);
     });
     button.setAttribute("aria-pressed", String(isActive));
     button.disabled = isFull;
@@ -148,6 +149,21 @@
     }
     actions.appendChild(button);
     return actions;
+  }
+
+  /* 重渲染会替换整屏节点：把焦点送回刚切换的卡片，键盘用户不掉回 body。 */
+  function restoreCardFocus(cardId) {
+    const cards = document.querySelectorAll(".thought-card");
+    for (let index = 0; index < cards.length; index += 1) {
+      if (cards[index].getAttribute("data-thought") !== cardId) {
+        continue;
+      }
+      const target = cards[index].querySelector("button");
+      if (target) {
+        target.focus();
+      }
+      return;
+    }
   }
 
   function renderFoot(origin) {
