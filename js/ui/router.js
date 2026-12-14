@@ -22,8 +22,12 @@
     screen.render(currentScreen.params);
   }
 
+  /* 返回参数副本：调用方改动返回值不会改到路由内部状态。 */
   function current() {
-    return { name: currentScreen.name, params: currentScreen.params };
+    return {
+      name: currentScreen.name,
+      params: currentScreen.params ? Object.assign({}, currentScreen.params) : null,
+    };
   }
 
   SY.router = {

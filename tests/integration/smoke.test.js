@@ -1433,6 +1433,40 @@
       SY.storage = previousStorage;
     }
   });
+
+  SY.tests.suite("v2 怀疑之树：我思按钮与正文有 aria 关联", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        enterDescartesInteraction();
+        const cogito = branchNode("cogito");
+        const button = cogito.querySelector(".doubt-branch__button");
+        const detail = cogito.querySelector(".doubt-branch__detail");
+        SY.tests.assert(detail.id, "我思正文应有 id");
+        SY.tests.equal(button.getAttribute("aria-controls"), detail.id,
+          "按钮用 aria-controls 指向正文");
+        SY.tests.equal(button.getAttribute("aria-expanded"), "false", "正文初始收起");
+        button.click();
+        SY.tests.equal(button.getAttribute("aria-expanded"), "true", "展开后同步状态");
+        SY.tests.equal(detail.hidden, false, "展开后正文可见");
+        query(".interaction__skip").click();
+      });
+    });
+  });
+
+  SY.tests.suite("v2 键盘：怀疑之树未完成时 Esc 略过机制", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        enterDescartesInteraction();
+        pressKey("1");
+        pressKey("Escape");
+        requireNode(".dialogue-round", "Esc 略过后进入第一轮辩经");
+        SY.tests.equal(SY.gates.record(SY.state.current(), "descartes").interaction, null,
+          "跳过不写机制记录");
+        SY.tests.equal(SY.state.current().marks.reason, 0, "跳过不结算印记");
+      });
+    });
+  });
+
   /* ---------- v2 机制：起草法条 ---------- */
 
   function enterRousseauInteraction() {
@@ -2058,6 +2092,26 @@
         requireNode(".dialogue-round", "Enter 收下结果后进入第一轮辩经");
         SY.tests.assert(SY.gates.record(SY.state.current(), "schiller").interaction,
           "键盘完成的机制也写入门记录");
+      });
+    });
+  });
+
+  SY.tests.suite("v2 键盘：花园未摆满时 Enter 不越过确认", function () {
+    withMemoryStorage(function () {
+      withFreshState(function () {
+        enterSchillerInteraction();
+        pressKey("1");
+        pressKey("4");
+        pressKey("Enter");
+        SY.tests.equal(query(".garden__result.is-visible"), null, "未摆满时 Enter 不确认");
+        pressKey("2");
+        pressKey("5");
+        pressKey("3");
+        pressKey("6");
+        pressKey("Enter");
+        requireNode(".garden__result.is-visible", "摆满后 Enter 确认");
+        pressKey("Enter");
+        requireNode(".dialogue-round", "再次 Enter 收下结果并进入第一轮辩经");
       });
     });
   });

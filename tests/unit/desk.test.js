@@ -82,12 +82,12 @@
     })[0] || null;
   }
 
-  function pressKey(key) {
-    document.dispatchEvent(new KeyboardEvent("keydown", {
+  function pressKey(key, init) {
+    document.dispatchEvent(new KeyboardEvent("keydown", Object.assign({
       key: key,
       bubbles: true,
       cancelable: true,
-    }));
+    }, init || {})));
   }
 
   function openSettings() {
@@ -287,6 +287,34 @@
       SY.tests.equal(SY.router.current().name, "desk", "设置打开时数字键不穿透");
       pressKey("Escape");
       SY.tests.equal(query(".settings-backdrop"), null, "Esc 收起设置");
+    });
+  });
+
+  SY.tests.suite("书房：浮层内 Tab 循环，关闭后焦点归还", function () {
+    withDesk(function () {
+      const lamp = query(".desk__action--settings");
+      lamp.focus();
+      lamp.click();
+      const settingsButtons = queryAll(".settings-panel button");
+      SY.tests.assert(settingsButtons.length >= 2, "设置面板应有多个可操作项");
+      settingsButtons[settingsButtons.length - 1].focus();
+      pressKey("Tab");
+      SY.tests.equal(document.activeElement, settingsButtons[0],
+        "设置内 Tab 从末项回到首项");
+      pressKey("Escape");
+      SY.tests.equal(document.activeElement, lamp, "关闭设置后焦点归还油灯");
+
+      lamp.focus();
+      lamp.click();
+      buttonByText(".settings-panel", "玩法说明").click();
+      SY.tests.assert(query(".help-backdrop"), "打开玩法说明");
+      const helpButtons = queryAll(".help-panel button");
+      helpButtons[0].focus();
+      pressKey("Tab", { shiftKey: true });
+      SY.tests.equal(document.activeElement, helpButtons[helpButtons.length - 1],
+        "说明内 Shift+Tab 从首项回到末项");
+      query(".help-panel .btn").click();
+      SY.tests.equal(document.activeElement, lamp, "关闭说明后焦点归还");
     });
   });
 

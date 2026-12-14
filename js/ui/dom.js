@@ -33,10 +33,11 @@
     return wrap;
   }
 
+  /* 挂载点缺失属于页面结构错误：明确抛出，而不是静默丢屏。 */
   function show(node) {
     const app = document.getElementById("app");
     if (!app) {
-      return;
+      throw new Error("SY.dom.show：页面上找不到 #app 挂载点");
     }
     app.textContent = "";
     const screen = el("section", "screen");

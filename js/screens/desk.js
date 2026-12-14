@@ -16,7 +16,8 @@
     { action: "settings", number: "4", name: "油灯", hint: "设置" },
   ];
 
-  let settingsOpener = null;
+  /* 设置浮层的焦点陷阱释放函数：关闭时解绑并把焦点还给打开者。 */
+  let releaseSettingsTrap = null;
 
   /* ---------- 书房屏幕 ---------- */
 
@@ -181,9 +182,10 @@
     if (document.querySelector(".settings-backdrop")) {
       return;
     }
-    settingsOpener = document.activeElement;
+    const opener = document.activeElement;
     const backdrop = dom.el("div", "settings-backdrop");
-    backdrop.appendChild(buildSettingsPanel());
+    const panel = buildSettingsPanel();
+    backdrop.appendChild(panel);
     backdrop.addEventListener("click", function (event) {
       if (event.target === backdrop) {
         closeSettings();
@@ -191,8 +193,9 @@
     });
     document.body.appendChild(backdrop);
     document.addEventListener("keydown", handleSettingsKey);
+    releaseSettingsTrap = SY.focus.trap(panel, opener);
     SY.sound.sync();
-    const first = backdrop.querySelector("button");
+    const first = panel.querySelector("button");
     if (first) {
       first.focus();
     }
@@ -205,10 +208,10 @@
     }
     backdrop.remove();
     document.removeEventListener("keydown", handleSettingsKey);
-    if (settingsOpener && typeof settingsOpener.focus === "function") {
-      settingsOpener.focus();
+    if (releaseSettingsTrap) {
+      releaseSettingsTrap();
+      releaseSettingsTrap = null;
     }
-    settingsOpener = null;
   }
 
   /* 浮层打开时由它自己接管 Esc；书房全局键盘会主动让路。 */
