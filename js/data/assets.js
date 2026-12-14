@@ -35,7 +35,7 @@
     screens: {
       replay: null,
       ending: "assets/img/ending-screen.webp",
-      endingDusk: null,
+      endingDusk: "assets/img/ending-screen-dusk.webp",
     },
   };
 
