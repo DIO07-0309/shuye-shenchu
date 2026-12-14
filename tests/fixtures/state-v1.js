@@ -8,8 +8,19 @@
 
   const SY = (window.SY = window.SY || {});
 
+  /* 递归冻结：样例是共享的，任何测试原地修改都会立即暴露。 */
+  function deepFreeze(value) {
+    if (!value || typeof value !== "object" || Object.isFrozen(value)) {
+      return value;
+    }
+    Object.keys(value).forEach(function (key) {
+      deepFreeze(value[key]);
+    });
+    return Object.freeze(value);
+  }
+
   SY.fixtures = SY.fixtures || {};
-  SY.fixtures.stateV1 = {
+  SY.fixtures.stateV1 = deepFreeze({
     marks: { tragedy: 4, power: 3, reason: 1, contract: 2, critique: 0, beauty: 1 },
     flags: { "honor-first": true, "finite-action": true, "community-first": true },
     quotes: [
@@ -62,5 +73,5 @@
     },
     endingsSeen: ["tragedy"],
     startedAt: 1765000000000,
-  };
+  });
 })();

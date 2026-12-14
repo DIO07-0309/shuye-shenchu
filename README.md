@@ -183,7 +183,7 @@
 │  ├─ fixtures/
 │  │  └─ state-v1.js          v1 存档样例（脚本形式，file:// 可读）
 │  └─ integration/
-│     └─ smoke.test.js        v1 冒烟、v2 八条确定性路线、机制回归与书房/视差回归
+│     └─ smoke.test.js        v1 冒烟、v2 八条确定性路线、八条种子随机路线、机制回归与书房/视差回归
 └─ README.md
 ```
 

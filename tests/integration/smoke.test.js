@@ -13,6 +13,26 @@
   const SAVE_SLOT = "shuye-progress-v1";
   let stakeCount = 0;
 
+  let saveSlotChecked = false;
+
+  /* 没有 localStorage 时前后都是 null，存档隔离断言会变成空话：先确认可用。 */
+  function assertSaveSlotAvailable() {
+    if (saveSlotChecked) {
+      return;
+    }
+    let available = false;
+    try {
+      const probe = "__shuye-save-slot-probe__";
+      window.localStorage.setItem(probe, "1");
+      available = window.localStorage.getItem(probe) === "1";
+      window.localStorage.removeItem(probe);
+    } catch (error) {
+      available = false;
+    }
+    SY.tests.assert(available, "存档隔离测试需要可用的 localStorage");
+    saveSlotChecked = true;
+  }
+
   function readSaveSlot() {
     try {
       return window.localStorage.getItem(SAVE_SLOT);
@@ -175,6 +195,7 @@
   }
 
   SY.tests.suite("v1 冒烟：七门全流程与结局", function () {
+    assertSaveSlotAvailable();
     const savedSlot = readSaveSlot();
     const errors = captureErrors(function () {
       try {
@@ -189,6 +210,7 @@
   });
 
   SY.tests.suite("v2 代价：停在第二轮后重进门内，先补抉择", function () {
+    assertSaveSlotAvailable();
     const savedSlot = readSaveSlot();
     const previousState = SY.state.current();
     const previousStorage = SY.storage;
@@ -592,6 +614,7 @@
   }
 
   SY.tests.suite("v2 回归：八条确定性通关路线", function () {
+    assertSaveSlotAvailable();
     const savedSlot = readSaveSlot();
     const previousState = SY.state.current();
     const previousStorage = SY.storage;
@@ -631,6 +654,8 @@
   }
 
   const RANDOM_ROUTE_SEEDS = [7, 21, 42, 99, 123, 256, 512, 1024];
+  /* 宽松的墙钟上限：只拦明显病态的耗时，慢机器不会误报。 */
+  const RANDOM_ROUTE_BUDGET_MS = 60000;
 
   function seededRoute(seed) {
     const random = mulberry32(seed);
@@ -654,11 +679,15 @@
     });
     SY.tests.equal(errors.length, 0,
       "随机路线「" + seed + "」不应触发未捕获错误：" + errors.join("；"));
+    SY.tests.assert(route.completed >= 1,
+      "随机路线「" + seed + "」应至少完成一个机制，实际 " + route.completed);
   }
 
   SY.tests.suite("v2 回归：八条种子随机路线", function () {
+    assertSaveSlotAvailable();
     const savedSlot = readSaveSlot();
     const previousState = SY.state.current();
+    const startedAt = window.performance.now();
     withMemoryStorage(function () {
       try {
         RANDOM_ROUTE_SEEDS.forEach(guardedSeededRoute);
@@ -666,6 +695,9 @@
         SY.state.replace(previousState);
       }
     });
+    const elapsed = window.performance.now() - startedAt;
+    SY.tests.assert(elapsed < RANDOM_ROUTE_BUDGET_MS,
+      "八条随机路线应在 60 秒内跑完，实际 " + Math.round(elapsed) + " 毫秒");
     SY.tests.equal(readSaveSlot(), savedSlot, "随机路线不改动真实存档槽");
   });
 
