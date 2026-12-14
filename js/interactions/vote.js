@@ -48,7 +48,9 @@
     return { yes: yes, no: no, passed: yes > no };
   }
 
-  function barWidth(result) {
+  /* 条形宽度就是展示的百分比：四舍五入并夹取到 0..100；
+     没有票时居中，保证显示始终与票数一致。 */
+  function sharePercent(result) {
     const cast = result.yes + result.no;
     if (cast <= 0) {
       return 50;
@@ -241,7 +243,7 @@
   function updateTally(session, result) {
     const from = session.shown;
     session.shown = { yes: result.yes, no: result.no };
-    session.view.fill.style.width = barWidth(result) + "%";
+    session.view.fill.style.width = sharePercent(result) + "%";
     session.view.fill.setAttribute("data-passed", result.passed ? "true" : "false");
     animateCount(session.view.yes, from.yes, result.yes, session.instant);
     animateCount(session.view.no, from.no, result.no, session.instant);
@@ -441,7 +443,7 @@
     session.shown = { yes: base.yes, no: base.no };
     session.view.yes.textContent = String(base.yes);
     session.view.no.textContent = String(base.no);
-    session.view.fill.style.width = barWidth(base) + "%";
+    session.view.fill.style.width = sharePercent(base) + "%";
     session.view.fill.setAttribute("data-passed", base.passed ? "true" : "false");
     bindSpeeches(session);
     bindActions(session);
@@ -449,5 +451,6 @@
   }
 
   SY.interactions.tally = tally;
+  SY.interactions.voteShare = sharePercent;
   SY.interactions.register("vote", { render: render });
 })();

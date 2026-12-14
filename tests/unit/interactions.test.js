@@ -6,25 +6,7 @@
   "use strict";
 
   const SY = window.SY;
-
-  /* 机制结算会写入存档，测试期间换成内存存储，避免污染真实存档。 */
-  function withMemoryStorage(run) {
-    const previousStorage = SY.storage;
-    const memory = {};
-    SY.storage = {
-      read: function (key) {
-        return Object.prototype.hasOwnProperty.call(memory, key) ? memory[key] : null;
-      },
-      write: function (key, value) {
-        memory[key] = value;
-      },
-    };
-    try {
-      run();
-    } finally {
-      SY.storage = previousStorage;
-    }
-  }
+  const withMemoryStorage = SY.testHelpers.withMemoryStorage;
 
   /* 调度器读取当前状态；测试里换成一块干净的画布，结束后原样归还。 */
   function withFreshState(run) {
@@ -249,6 +231,36 @@
     SY.interactions.tally(voters, { 甲: 1 });
     SY.tests.equal(JSON.stringify(voters), snapshot, "纯函数不修改输入");
     SY.tests.equal(SY.interactions.has("vote"), true, "议会投票已登记为机制");
+  });
+
+  SY.tests.suite("议会投票：小数票权与展示百分比一致", function () {
+    const voters = [
+      { name: "甲", stance: 1, weight: 0.5 },
+      { name: "乙", stance: 1, weight: 1.25 },
+      { name: "丙", stance: -1, weight: 0.75 },
+    ];
+
+    const base = SY.interactions.tally(voters, {});
+    SY.tests.equal(base.yes, 1.75, "赞成票按小数票权累加");
+    SY.tests.equal(base.no, 0.75, "反对票按小数票权累加");
+    SY.tests.equal(base.passed, true, "赞成多于反对时通过");
+    SY.tests.equal(SY.interactions.voteShare(base), 70,
+      "展示百分比由票数四舍五入：1.75 / 2.5");
+
+    const persuaded = SY.interactions.tally(voters, { 丙: 2 });
+    SY.tests.equal(persuaded.yes, 2.5, "被说动的议员连票权一起转向");
+    SY.tests.equal(persuaded.no, 0, "转向后不再计反对票");
+    SY.tests.equal(SY.interactions.voteShare(persuaded), 100, "全票赞成展示 100%");
+
+    const tied = SY.interactions.tally(voters, { 甲: -2 });
+    SY.tests.equal(tied.yes, 1.25, "反向偏移后赞成票减半");
+    SY.tests.equal(tied.no, 1.25, "反向偏移后反对票相等");
+    SY.tests.equal(tied.passed, false, "平票不算通过");
+    SY.tests.equal(SY.interactions.voteShare(tied), 50, "平票展示 50%");
+
+    SY.tests.equal(SY.interactions.voteShare({ yes: 0, no: 0 }), 50, "没有票时取中");
+    SY.tests.equal(SY.interactions.voteShare({ yes: 0, no: 2 }), 0, "全反对为 0%");
+    SY.tests.equal(SY.interactions.voteShare({ yes: 3, no: 0 }), 100, "全赞成 100%");
   });
 
   SY.tests.suite("议会投票：修昔底德门的机制数据完整", function () {
@@ -667,6 +679,53 @@
       });
     } finally {
       SY.storage = previousStorage;
+    }
+  });
+
+  SY.tests.suite("机制共用：contenteditable 算输入焦点", function () {
+    const editor = document.createElement("div");
+    editor.setAttribute("contenteditable", "true");
+    document.body.appendChild(editor);
+    try {
+      SY.tests.equal(SY.interactionShared.isTypingTarget(editor), true,
+        "可编辑区域内的按键交给编辑器");
+      ["input", "textarea", "select"].forEach(function (tag) {
+        SY.tests.equal(SY.interactionShared.isTypingTarget(document.createElement(tag)),
+          true, tag + " 算输入焦点");
+      });
+      SY.tests.equal(SY.interactionShared.isTypingTarget(document.createElement("button")),
+        false, "按钮不算输入焦点");
+      SY.tests.equal(SY.interactionShared.isTypingTarget(null), false, "空目标不算输入焦点");
+    } finally {
+      document.body.removeChild(editor);
+    }
+  });
+
+  SY.tests.suite("全局键盘：contenteditable 中的数字键不选选项", function () {
+    const app = document.getElementById("app");
+    const editor = document.createElement("div");
+    editor.setAttribute("contenteditable", "true");
+    const choice = document.createElement("button");
+    choice.type = "button";
+    choice.className = "choice";
+    let clicked = 0;
+    choice.addEventListener("click", function () {
+      clicked += 1;
+    });
+    document.body.appendChild(editor);
+    app.insertBefore(choice, app.firstChild);
+    try {
+      editor.dispatchEvent(new KeyboardEvent("keydown", {
+        key: "1", bubbles: true, cancelable: true,
+      }));
+      SY.tests.equal(clicked, 0, "编辑中的数字键不选择选项");
+      document.body.dispatchEvent(new KeyboardEvent("keydown", {
+        key: "1", bubbles: true, cancelable: true,
+      }));
+      SY.tests.equal(clicked, 1, "编辑器之外的数字键照常选择");
+    } finally {
+      app.removeChild(choice);
+      document.body.removeChild(editor);
     }
   });
 })();

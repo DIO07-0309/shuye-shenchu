@@ -8,9 +8,30 @@
   "use strict";
 
   const SY = window.SY;
+  const withMemoryStorage = SY.testHelpers.withMemoryStorage;
   const MAX_STEPS_PER_GATE = 120;
   const SAVE_SLOT = "shuye-progress-v1";
   let stakeCount = 0;
+
+  let saveSlotChecked = false;
+
+  /* 没有 localStorage 时前后都是 null，存档隔离断言会变成空话：先确认可用。 */
+  function assertSaveSlotAvailable() {
+    if (saveSlotChecked) {
+      return;
+    }
+    let available = false;
+    try {
+      const probe = "__shuye-save-slot-probe__";
+      window.localStorage.setItem(probe, "1");
+      available = window.localStorage.getItem(probe) === "1";
+      window.localStorage.removeItem(probe);
+    } catch (error) {
+      available = false;
+    }
+    SY.tests.assert(available, "存档隔离测试需要可用的 localStorage");
+    saveSlotChecked = true;
+  }
 
   function readSaveSlot() {
     try {
@@ -174,6 +195,7 @@
   }
 
   SY.tests.suite("v1 冒烟：七门全流程与结局", function () {
+    assertSaveSlotAvailable();
     const savedSlot = readSaveSlot();
     const errors = captureErrors(function () {
       try {
@@ -188,6 +210,8 @@
   });
 
   SY.tests.suite("v2 代价：停在第二轮后重进门内，先补抉择", function () {
+    assertSaveSlotAvailable();
+    const savedSlot = readSaveSlot();
     const previousState = SY.state.current();
     const previousStorage = SY.storage;
     const memory = {};
@@ -213,6 +237,7 @@
       SY.state.replace(previousState);
       SY.storage = previousStorage;
     }
+    SY.tests.equal(readSaveSlot(), savedSlot, "代价回归不改动真实存档槽");
   });
 
   SY.tests.suite("v2 尾声：人物与同伴", function () {
@@ -247,6 +272,13 @@
     const characters = SY.epilogues.for(SY.state.create()).map(function (entry) {
       return entry.character;
     });
+    /* 十位必有的人尾声写死在断言里，避免用数据本身推导期望而自我印证。 */
+    const requiredCharacters = ["阿喀琉斯", "赫克托耳", "普里阿摩斯", "修昔底德",
+      "哈姆雷特", "笛卡尔", "卢梭", "尼采", "席勒", "菲洛斯"];
+    requiredCharacters.forEach(function (name) {
+      SY.tests.assert(characters.indexOf(name) !== -1, "默认结局应有「" + name + "」的尾声");
+    });
+    SY.tests.equal(characters.length, requiredCharacters.length, "恰有十位角色的尾声");
     const registered = entries.map(function (entry) {
       return entry.character;
     }).filter(function (name, index, names) {
@@ -368,8 +400,12 @@
     return route;
   });
 
-  /* 每条路线按自己的序号轮换“完成哪三个机制”，八条路线合起来覆盖全部七种。 */
+  /* 每条路线按自己的序号轮换“完成哪三个机制”，八条路线合起来覆盖全部七种。
+     随机路线自带 completesMechanism，按种子决定完成还是跳过。 */
   function routeCompletesMechanism(route, gate) {
+    if (typeof route.completesMechanism === "function") {
+      return route.completesMechanism(gate);
+    }
     const ids = SY.catalog.gates.map(function (candidate) {
       return candidate.id;
     });
@@ -578,6 +614,8 @@
   }
 
   SY.tests.suite("v2 回归：八条确定性通关路线", function () {
+    assertSaveSlotAvailable();
+    const savedSlot = readSaveSlot();
     const previousState = SY.state.current();
     const previousStorage = SY.storage;
     const memory = {};
@@ -599,27 +637,71 @@
       SY.state.replace(previousState);
       SY.storage = previousStorage;
     }
+    SY.tests.equal(readSaveSlot(), savedSlot, "八条路线不改动真实存档槽");
+  });
+
+  /* ---------- v2 回归：八条种子随机路线 ---------- */
+
+  /* mulberry32：小而快的可复现 PRNG，同一个种子给出同一条路线。 */
+  function mulberry32(seed) {
+    let value = seed >>> 0;
+    return function () {
+      value = (value + 0x6d2b79f5) >>> 0;
+      let mixed = Math.imul(value ^ (value >>> 15), 1 | value);
+      mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+      return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const RANDOM_ROUTE_SEEDS = [7, 21, 42, 99, 123, 256, 512, 1024];
+  /* 宽松的墙钟上限：只拦明显病态的耗时，慢机器不会误报。 */
+  const RANDOM_ROUTE_BUDGET_MS = 60000;
+
+  function seededRoute(seed) {
+    const random = mulberry32(seed);
+    return {
+      name: "随机路线 #" + seed,
+      completed: 0,
+      pick: function (options) {
+        return Math.floor(random() * options.length);
+      },
+      completesMechanism: function () {
+        return random() < 0.5;
+      },
+    };
+  }
+
+  function guardedSeededRoute(seed) {
+    const route = seededRoute(seed);
+    const errors = captureErrors(function () {
+      playRouteRun(route);
+      assertRouteEnding(route);
+    });
+    SY.tests.equal(errors.length, 0,
+      "随机路线「" + seed + "」不应触发未捕获错误：" + errors.join("；"));
+    SY.tests.assert(route.completed >= 1,
+      "随机路线「" + seed + "」应至少完成一个机制，实际 " + route.completed);
+  }
+
+  SY.tests.suite("v2 回归：八条种子随机路线", function () {
+    assertSaveSlotAvailable();
+    const savedSlot = readSaveSlot();
+    const previousState = SY.state.current();
+    const startedAt = window.performance.now();
+    withMemoryStorage(function () {
+      try {
+        RANDOM_ROUTE_SEEDS.forEach(guardedSeededRoute);
+      } finally {
+        SY.state.replace(previousState);
+      }
+    });
+    const elapsed = window.performance.now() - startedAt;
+    SY.tests.assert(elapsed < RANDOM_ROUTE_BUDGET_MS,
+      "八条随机路线应在 60 秒内跑完，实际 " + Math.round(elapsed) + " 毫秒");
+    SY.tests.equal(readSaveSlot(), savedSlot, "随机路线不改动真实存档槽");
   });
 
   /* ---------- v2 机制：门内调度与只结算一次 ---------- */
-
-  function withMemoryStorage(run) {
-    const previousStorage = SY.storage;
-    const memory = {};
-    SY.storage = {
-      read: function (key) {
-        return Object.prototype.hasOwnProperty.call(memory, key) ? memory[key] : null;
-      },
-      write: function (key, value) {
-        memory[key] = value;
-      },
-    };
-    try {
-      run();
-    } finally {
-      SY.storage = previousStorage;
-    }
-  }
 
   function walkTopicsUntil(selector) {
     let steps = 0;
@@ -824,6 +906,8 @@
           });
           requireNode(".balance", "机制应渲染");
           SY.tests.assert(query(".balance--instant"), "减少动态时天平不做过渡");
+          SY.tests.equal(window.getComputedStyle(query(".balance__beam")).transitionDuration,
+            "0s", "减少动态时横梁没有过渡时长");
           pressKey("1");
           SY.tests.equal(query(".balance__beam").style.transform, "rotate(-18deg)",
             "角度直接到位");
@@ -997,6 +1081,8 @@
           });
           requireNode(".vote", "机制应渲染");
           SY.tests.assert(query(".vote--instant"), "减少动态时票数不做过渡");
+          SY.tests.equal(window.getComputedStyle(query(".vote__bar-fill")).transitionDuration,
+            "0s", "减少动态时票条没有过渡时长");
           pressKey("1");
           const data = thucydidesData();
           const projected = SY.interactions.tally(data.electorate, data.speeches[0].shift);
@@ -1004,6 +1090,8 @@
             "赞成票直接到位");
           SY.tests.equal(query(".vote__no").textContent, String(projected.no),
             "反对票直接到位");
+          SY.tests.equal(query(".vote__bar-fill").style.width,
+            SY.interactions.voteShare(projected) + "%", "票条宽度与票数一致");
           query(".interaction__skip").click();
           SY.tests.equal(entered, true, "跳过后继续");
         });
