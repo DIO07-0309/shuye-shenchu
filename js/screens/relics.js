@@ -107,21 +107,26 @@
 
   /* ---------- 结局收集 ---------- */
 
-  function gallery(el, state, currentId) {
-    const ids = Object.keys(PROFILES);
+  /* 十二格：清明与暮色各六。旧存档的裸印记键只点亮清明格。 */
+  function gallery(el, state, currentKey) {
+    const entries = SY.endings.galleryEntries();
+    const seenKeys = state.endingsSeen || [];
+    const seenCount = entries.filter(function (entry) {
+      return seenKeys.indexOf(entry.key) !== -1;
+    }).length;
+
     const section = el("div", "collection");
     section.appendChild(el("h3", "collection__title",
-      "结局收集 · " + state.endingsSeen.length + " / " + ids.length));
+      "结局收集 · " + seenCount + " / " + entries.length));
 
     const grid = el("div", "ending-grid");
-    ids.forEach(function (id) {
-      const profile = PROFILES[id];
-      const seen = state.endingsSeen.indexOf(id) !== -1;
-      const card = el("div", "ending-card" +
+    entries.forEach(function (entry) {
+      const seen = seenKeys.indexOf(entry.key) !== -1;
+      const card = el("div", "ending-card ending-card--" + entry.tone +
         (seen ? "" : " ending-card--locked") +
-        (id === currentId ? " ending-card--current" : ""));
-      card.appendChild(el("strong", "", seen ? profile.title : "？？？"));
-      card.appendChild(el("small", "", seen ? profile.subtitle : "尚未读到的判词"));
+        (entry.key === currentKey ? " ending-card--current" : ""));
+      card.appendChild(el("strong", "", seen ? entry.title : "？？？"));
+      card.appendChild(el("small", "", seen ? entry.subtitle : "尚未读到的判词"));
       grid.appendChild(card);
     });
     section.appendChild(grid);

@@ -161,7 +161,10 @@
     merged.marks = mergeMarks(saved.marks);
     merged.flags = isObject(saved.flags) ? Object.assign({}, saved.flags) : {};
     merged.quotes = Array.isArray(saved.quotes) ? saved.quotes.slice() : [];
-    merged.endingsSeen = Array.isArray(saved.endingsSeen) ? saved.endingsSeen.slice() : [];
+    /* 结局键可能来自旧存档（裸印记）或新存档（带 :dusk）：统一规范化。 */
+    merged.endingsSeen = SY.endings
+      ? SY.endings.migrateSeen(saved.endingsSeen)
+      : (Array.isArray(saved.endingsSeen) ? saved.endingsSeen.slice() : []);
     merged.verdictHistory = Array.isArray(saved.verdictHistory)
       ? saved.verdictHistory.slice() : [];
     merged.startedAt = startedAt;

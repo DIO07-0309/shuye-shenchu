@@ -3375,6 +3375,15 @@
   font-size: 30px;
 }
 
+/* 暮色结局：同一枚印章改用墨色，朱砂退去。 */
+.seal-badge--dusk .seal-badge__body {
+  fill: var(--ink);
+}
+
+.seal-badge--dusk .seal-badge__border {
+  stroke: rgba(255, 248, 236, 0.55);
+}
+
 /* 判词与结局的标题行：文字在前，朱印在后。 */
 .verdict__heading {
   display: flex;

@@ -292,6 +292,17 @@
   box-shadow: 0 0 0 1px rgba(156, 58, 38, 0.25) inset;
 }
 
+/* 暮色结局：墨色边框，与朱色判词区分。 */
+.ending-card--dusk {
+  background: rgba(34, 27, 18, 0.04);
+  border-color: rgba(34, 27, 18, 0.3);
+}
+
+.ending-card--dusk.ending-card--current {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px rgba(34, 27, 18, 0.25) inset;
+}
+
 .ending-card small {
   display: block;
   margin-top: 0.2rem;

@@ -77,8 +77,10 @@
       SY.tests.assert(hint && hint.textContent.length > 0, "空匣应有说明文字");
       const quoteHint = query(".collection .muted");
       SY.tests.assert(quoteHint && quoteHint.textContent.length > 0, "空摘句应有提示");
-      SY.tests.equal(queryAll(".ending-card--locked").length, 6, "未见结局全部锁定");
-      SY.tests.assert(hasSectionTitle("结局收集 · 0 / 6"), "结局收集显示 0 / 6");
+      SY.tests.equal(queryAll(".ending-card--locked").length, 12, "未见结局全部锁定");
+      SY.tests.equal(queryAll(".ending-card--lucid").length, 6, "清明六格");
+      SY.tests.equal(queryAll(".ending-card--dusk").length, 6, "暮色六格");
+      SY.tests.assert(hasSectionTitle("结局收集 · 0 / 12"), "结局收集显示 0 / 12");
       SY.tests.assert(hasSectionTitle("成就 · 0 / 7"), "成就显示 0 / 7");
       SY.tests.equal(queryAll(".achievement--unlocked").length, 0, "尚无成就解锁");
     });
@@ -102,9 +104,9 @@
       state.endingsSeen = ["tragedy", "beauty"];
       SY.router.go("relics");
       const cards = queryAll(".ending-card");
-      SY.tests.equal(cards.length, 6, "六个结局格");
-      SY.tests.equal(queryAll(".ending-card--locked").length, 4, "未见结局锁定");
-      SY.tests.assert(hasSectionTitle("结局收集 · 2 / 6"), "结局收集显示进度");
+      SY.tests.equal(cards.length, 12, "十二个结局格");
+      SY.tests.equal(queryAll(".ending-card--locked").length, 10, "未见结局锁定");
+      SY.tests.assert(hasSectionTitle("结局收集 · 2 / 12"), "结局收集显示进度");
       SY.tests.assert(cards[0].textContent.indexOf("与命运对饮的人") !== -1, "已见结局显示判词");
       SY.tests.assert(cards[1].textContent.indexOf("？？？") !== -1, "未见结局保持神秘");
     });
