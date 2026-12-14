@@ -146,7 +146,7 @@
   function renderHead(el, profile, entries) {
     const head = el("div", "ending__head");
     head.appendChild(el("p", "ending__kicker", "FINIS · 合卷"));
-    head.appendChild(el("h2", "ending__title", profile.title));
+    head.appendChild(renderTitleRow(el, profile.title));
     const second = secondInk(entries);
     if (second) {
       head.appendChild(el("p", "ending__dual-ink",
@@ -154,6 +154,16 @@
     }
     head.appendChild(el("p", "ending__subtitle", profile.subtitle));
     return head;
+  }
+
+  /* 结局标题与朱印并排；印章取标题里的关键字。 */
+  function renderTitleRow(el, title) {
+    const row = el("div", "ending__heading");
+    row.appendChild(el("h2", "ending__title", title));
+    if (SY.seals) {
+      row.appendChild(SY.seals.forTitle(title));
+    }
+    return row;
   }
 
   function renderRadarSection(el, entries) {
