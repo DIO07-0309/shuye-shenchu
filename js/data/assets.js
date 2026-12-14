@@ -33,7 +33,7 @@
     /* 整屏插画：重演对照屏与结局屏。缺失时整块不渲染。 */
     screens: {
       replay: null,
-      ending: null,
+      ending: "assets/img/ending-screen.webp",
     },
   };
 
