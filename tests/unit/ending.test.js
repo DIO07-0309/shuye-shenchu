@@ -79,6 +79,65 @@
     });
   });
 
+  SY.tests.suite("结局屏：重读记录按门分组", function () {
+    withState(function (state) {
+      SY.router.go("ending");
+      const empty = query(".replay-history");
+      SY.tests.assert(empty, "结局屏应有重读记录一节");
+      SY.tests.assert(empty.textContent.indexOf("尚无重读记录") !== -1, "无历史时给出得体提示");
+      SY.tests.assert(empty.querySelector(".muted"), "空提示使用弱化样式");
+
+      state.verdictHistory = [
+        historyEntry("thucydides", "城墙上的判词", new Date(2024, 0, 16, 10, 0).getTime(), null),
+        historyEntry("iliad", "第一次的判词", new Date(2024, 0, 15, 10, 0).getTime(), "lend-armor"),
+        historyEntry("iliad", "第二次的判词", NaN, null),
+      ];
+      SY.router.go("ending");
+      const section = query(".replay-history");
+      const groups = section.querySelectorAll(".replay-history__gate");
+      SY.tests.equal(groups.length, 2, "两门各有记录：按门分组");
+      SY.tests.assert(groups[0].textContent.indexOf("《伊利亚特》") !== -1, "门序在前者先列");
+      SY.tests.assert(groups[1].textContent.indexOf("《伯罗奔尼撒战争史》") !== -1,
+        "门序在后者后列");
+      SY.tests.assert(groups[0].textContent.indexOf("2024 年 1 月 15 日") !== -1, "条目带日期");
+      SY.tests.assert(groups[0].textContent.indexOf("（日期未知）") !== -1, "坏日期有保护提示");
+      SY.tests.assert(groups[0].textContent.indexOf("第一次的判词") !== -1, "条目带判词标题");
+      SY.tests.assert(groups[0].textContent.indexOf("第一次的判词") <
+        groups[0].textContent.indexOf("第二次的判词"), "同门条目保持历史顺序");
+      SY.tests.equal(groups[0].querySelectorAll(".replay-history__entry").length, 2,
+        "同门两条记录各占一行");
+      SY.tests.assert(groups[0].textContent.indexOf("城墙上的判词") === -1,
+        "异门判词不串组");
+    });
+  });
+
+  SY.tests.suite("结局屏：卷末灯色随同伴关系", function () {
+    withState(function (state) {
+      const seen = [];
+      [
+        { delta: -3, tier: "cold" },
+        { delta: 0, tier: "neutral" },
+        { delta: 3, tier: "warm" },
+      ].forEach(function (item) {
+        state.companion.bond = 0;
+        SY.bonds.companionAdjust(state, item.delta);
+        SY.tests.equal(SY.bonds.tier(state.companion.bond), item.tier,
+          "关系档位：" + item.tier);
+        const line = SY.ending.lampLine(state);
+        SY.tests.assert(typeof line === "string" && line.length > 0,
+          item.tier + " 档应有灯色一句");
+        seen.push(line);
+        SY.router.go("ending");
+        const node = query(".ending__lamp");
+        SY.tests.assert(node, "结局屏应有卷末灯色");
+        SY.tests.equal(node.textContent, line, "灯色与档位一致：" + item.tier);
+      });
+      SY.tests.equal(seen.filter(function (line, index) {
+        return seen.indexOf(line) === index;
+      }).length, 3, "三档灯色各不相同");
+    });
+  });
+
   SY.tests.suite("结局屏：第二印记相近时提示双印", function () {
     withState(function (state) {
       SY.marks.add(state, { tragedy: 5, power: 4 });

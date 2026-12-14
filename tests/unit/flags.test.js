@@ -119,12 +119,49 @@
 
   SY.tests.suite("内容接线：尾声引用的旗帜都有门内来源", function () {
     const known = gateFlags();
+    const thoughtFlags = SY.catalog.thoughts.map(function (card) {
+      return card.flag;
+    });
     SY.epilogues.all().forEach(function (entry) {
       ((entry.requires && entry.requires.flags) || []).forEach(function (flag) {
+        if (flag.indexOf("thought:") === 0) {
+          SY.tests.assert(thoughtFlags.indexOf(flag) !== -1,
+            "尾声「" + entry.character + "」引用了不存在的思想卡旗帜：" + flag);
+          return;
+        }
         SY.tests.assert(known[flag],
           "尾声「" + entry.character + "」引用了门内不存在的旗帜：" + flag);
       });
     });
+  });
+
+  SY.tests.suite("内容接线：新尾声使用关系档位与思想卡旗帜", function () {
+    const thoughtFlags = SY.catalog.thoughts.map(function (card) {
+      return card.flag;
+    });
+    const bondEntries = [];
+    const referencedThoughtFlags = {};
+    SY.epilogues.all().forEach(function (entry) {
+      const requires = entry.requires || {};
+      if (requires.bond) {
+        bondEntries.push(entry);
+        SY.tests.assert(["cold", "neutral", "warm"].indexOf(requires.bond) !== -1,
+          "尾声的关系档位应合法：" + entry.character + " · " + requires.bond);
+      }
+      (requires.flags || []).forEach(function (flag) {
+        if (flag.indexOf("thought:") !== 0) {
+          return;
+        }
+        referencedThoughtFlags[flag] = true;
+        SY.tests.assert(thoughtFlags.indexOf(flag) !== -1,
+          "尾声引用的思想卡旗帜应存在：" + flag);
+      });
+    });
+    SY.tests.equal(Object.keys(referencedThoughtFlags).length, thoughtFlags.length,
+      "六张思想卡都应在尾声中留下回响");
+    SY.tests.assert(bondEntries.filter(function (entry) {
+      return entry.character !== "菲洛斯";
+    }).length >= 2, "除同伴外，至少两位人物读同伴关系");
   });
 
   SY.tests.suite("内容接线：话题与代价旗帜都有落点", function () {
