@@ -10,7 +10,13 @@
   const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
   function isTypingTarget(node) {
-    const tag = node && node.tagName;
+    if (!node) {
+      return false;
+    }
+    if (node.isContentEditable === true) {
+      return true;
+    }
+    const tag = node.tagName;
     return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
   }
 

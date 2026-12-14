@@ -162,6 +162,7 @@
 ├─ tests/
 │  ├─ harness.html            浏览器测试页
 │  ├─ runner.js               断言与套件运行器
+│  ├─ helpers.js              共用测试工具：内存存储替身
 │  ├─ unit/
 │  │  ├─ state.test.js        状态默认值与 v1→v2 迁移
 │  │  ├─ dom.test.js          DOM 工具与路由
@@ -180,7 +181,7 @@
 │  │  ├─ interactions.test.js 机制：注册表、调度与七种机制的单元测试
 │  │  └─ interaction-content.test.js  机制内容：类型、必填字段与结果旗帜
 │  ├─ fixtures/
-│  │  └─ state-v1.json        v1 存档样例
+│  │  └─ state-v1.js          v1 存档样例（脚本形式，file:// 可读）
 │  └─ integration/
 │     └─ smoke.test.js        v1 冒烟、v2 八条确定性路线、机制回归与书房/视差回归
 └─ README.md

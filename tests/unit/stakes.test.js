@@ -6,25 +6,7 @@
   "use strict";
 
   const SY = window.SY;
-
-  /* 抉择会写入存档，测试期间换成内存存储，避免污染真实存档。 */
-  function withMemoryStorage(run) {
-    const previousStorage = SY.storage;
-    const memory = {};
-    SY.storage = {
-      read: function (key) {
-        return Object.prototype.hasOwnProperty.call(memory, key) ? memory[key] : null;
-      },
-      write: function (key, value) {
-        memory[key] = value;
-      },
-    };
-    try {
-      run();
-    } finally {
-      SY.storage = previousStorage;
-    }
-  }
+  const withMemoryStorage = SY.testHelpers.withMemoryStorage;
 
   function probeGate(id, options) {
     return {
