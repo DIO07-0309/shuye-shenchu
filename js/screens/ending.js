@@ -111,7 +111,7 @@
     const notes = buildNotes(entries, profile);
 
     const wrap = el("div", "ending");
-    wrap.appendChild(renderHead(el, profile));
+    wrap.appendChild(renderHead(el, profile, entries));
     wrap.appendChild(el("p", "ending__text", profile.text));
     wrap.appendChild(renderRadarSection(el, entries));
     wrap.appendChild(relics.collection(el, state));
@@ -124,10 +124,29 @@
     dom.show(wrap);
   }
 
-  function renderHead(el, profile) {
+  /* 第二印记与最高印记相差不超过两分时，回到一页提示。
+     并列零分不算：那只是还没有任何印记。 */
+  function secondInk(entries) {
+    if (!entries || entries.length < 2) {
+      return null;
+    }
+    const first = entries[0];
+    const second = entries[1];
+    if (second.value <= 0 || first.value - second.value > 2) {
+      return null;
+    }
+    return { mark: second.mark, value: second.value };
+  }
+
+  function renderHead(el, profile, entries) {
     const head = el("div", "ending__head");
     head.appendChild(el("p", "ending__kicker", "FINIS · 合卷"));
     head.appendChild(el("h2", "ending__title", profile.title));
+    const second = secondInk(entries);
+    if (second) {
+      head.appendChild(el("p", "ending__dual-ink",
+        "你同时靠近「" + second.mark.name + "」（" + second.value + "）"));
+    }
     head.appendChild(el("p", "ending__subtitle", profile.subtitle));
     return head;
   }
@@ -263,6 +282,7 @@
       .concat(notesGates(state))
       .concat(notesQuotes(state))
       .concat(notesEpilogues(state))
+      .concat(notesReplay(state))
       .concat(notesClosing(profile));
     return lines.join("\n");
   }
@@ -339,9 +359,58 @@
     return lines;
   }
 
+  function notesReplay(state) {
+    const lines = [];
+    lines.push("## 五、重读对照");
+    lines.push("");
+    const history = state.verdictHistory || [];
+    if (!history.length) {
+      lines.push("（尚无重读记录）");
+      lines.push("");
+      return lines;
+    }
+    SY.catalog.gates.forEach(function (gate) {
+      const entries = history.filter(function (item) {
+        return item.gateId === gate.id;
+      });
+      if (entries.length) {
+        appendReplayGate(lines, gate, entries);
+      }
+    });
+    return lines;
+  }
+
+  function appendReplayGate(lines, gate, entries) {
+    lines.push("### 第 " + gate.order + " 门 · " + gate.book);
+    entries.forEach(function (entry) {
+      lines.push("- " + formatNoteDate(entry.finishedAt) + " · " +
+        (entry.title || "（无判词）") + stakeSuffix(gate, entry));
+    });
+    lines.push("");
+  }
+
+  function stakeSuffix(gate, entry) {
+    if (!entry.stakeChoice || !gate.stake) {
+      return "";
+    }
+    const option = gate.stake.options.filter(function (candidate) {
+      return candidate.id === entry.stakeChoice;
+    })[0];
+    return option ? " · 代价抉择：" + option.label : "";
+  }
+
+  function formatNoteDate(finishedAt) {
+    const date = new Date(finishedAt);
+    if (isNaN(date.getTime())) {
+      return "（日期未知）";
+    }
+    return date.getFullYear() + " 年 " + (date.getMonth() + 1) + " 月 " +
+      date.getDate() + " 日";
+  }
+
   function notesClosing(profile) {
     const lines = [];
-    lines.push("## 五、合卷之思");
+    lines.push("## 六、合卷之思");
     lines.push("");
     lines.push(profile.text);
     lines.push("");
@@ -379,6 +448,6 @@
     }
   }
 
-  screens.ending = { render: render };
+  screens.ending = { render: render, secondInk: secondInk };
   SY.router.register("ending", screens.ending);
 })();
