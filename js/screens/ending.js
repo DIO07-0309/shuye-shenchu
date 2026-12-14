@@ -174,18 +174,62 @@
     if (!isRunComplete(state)) {
       return;
     }
-    const button = dom.button("再读一卷", "btn btn--ghost", beginNextRun);
-    const carried = SY.thoughts.cards().filter(function (card) {
-      return card.id === carryCandidate(state);
-    })[0];
-    if (carried) {
-      button.title = "带上「" + carried.name + "」进入下一周目";
-    }
-    actions.appendChild(button);
+    const cards = SY.thoughts.unlocked(state);
+    const picker = dom.el("div", "carry-picker");
+    picker.appendChild(dom.el("p", "carry-picker__label", "再读一卷 · 可带一张思想卡"));
+    picker.appendChild(renderCarryOptions(cards, defaultCarry(state, cards)));
+    picker.appendChild(dom.button("再读一卷", "btn btn--ghost", function () {
+      beginNextRun(readCarry(picker));
+    }));
+    actions.appendChild(picker);
   }
 
-  function beginNextRun() {
-    SY.state.beginNewRun(carryCandidate(SY.state.current()));
+  /* 默认带本周目最先内化的卡；它若已不可携带，就默认空手。 */
+  function defaultCarry(state, cards) {
+    const candidate = carryCandidate(state);
+    const known = cards.some(function (card) {
+      return card.id === candidate;
+    });
+    return known ? candidate : null;
+  }
+
+  function renderCarryOptions(cards, selected) {
+    const row = dom.el("div", "carry-picker__options");
+    cards.forEach(function (card) {
+      row.appendChild(carryOption(card.id, card.name, card.id === selected));
+    });
+    row.appendChild(carryOption("", "不带", !selected));
+    return row;
+  }
+
+  function carryOption(thoughtId, label, selected) {
+    const node = dom.el("button", "carry-option" + (selected ? " is-selected" : ""), label);
+    node.type = "button";
+    node.dataset.thoughtId = thoughtId;
+    node.setAttribute("aria-pressed", selected ? "true" : "false");
+    node.addEventListener("click", function () {
+      selectCarryOption(node);
+    });
+    return node;
+  }
+
+  /* 同组按钮互斥：选中的按下，其余抬起。 */
+  function selectCarryOption(node) {
+    const options = node.parentNode.querySelectorAll(".carry-option");
+    Array.prototype.forEach.call(options, function (other) {
+      const isMine = other === node;
+      other.classList.toggle("is-selected", isMine);
+      other.setAttribute("aria-pressed", isMine ? "true" : "false");
+    });
+  }
+
+  function readCarry(picker) {
+    const chosen = picker.querySelector('.carry-option[aria-pressed="true"]');
+    return chosen && chosen.dataset.thoughtId ? chosen.dataset.thoughtId : null;
+  }
+
+  function beginNextRun(thoughtId) {
+    SY.state.beginNewRun(thoughtId);
     SY.router.go("map");
   }
 

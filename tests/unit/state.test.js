@@ -21,6 +21,8 @@
     SY.tests.equal(migrated.gates.iliad.stakeChoice, null, "补上代价默认值");
     SY.tests.equal(migrated.gates.iliad.interaction, null, "补上签名机制默认值");
     SY.tests.equal(migrated.companion.bond, 0, "补上同伴默认值");
+    SY.tests.equal(migrated.companion.memory.length, 0, "补上同伴记忆默认值");
+    SY.tests.equal(Object.keys(migrated.lastRunTopics).length, 0, "补上上次话题快照默认值");
     SY.tests.equal(migrated.carry, null, "补上周目继承默认值");
     SY.tests.equal(migrated.settings.sound, false, "补上声音设置默认值");
     SY.tests.equal(migrated.quotes.length, V1_SAVE.quotes.length, "摘句不丢失");
@@ -51,6 +53,21 @@
     SY.tests.equal(migrated.gates.iliad.futureGateField, 7, "门记录中的未知字段被保留");
     SY.tests.equal(migrated.carry.thought, "tragedy", "周目继承被保留");
     SY.tests.equal(migrated.settings.sound, true, "已有的声音偏好被保留");
+  });
+
+  SY.tests.suite("状态迁移：上次话题快照与同伴记忆", function () {
+    const withSnapshot = Object.assign({}, V1_SAVE, {
+      lastRunTopics: { iliad: ["dawn", "honor"], broken: "x" },
+      companion: { bond: 1, memory: [{ gateId: "iliad", verdict: "旧判词", tier: "warm" }] },
+    });
+    const migrated = SY.state.migrate(withSnapshot);
+    SY.tests.equal(migrated.lastRunTopics.iliad.join(","), "dawn,honor", "快照保留");
+    SY.tests.equal(migrated.lastRunTopics.broken, undefined, "非数组快照被丢弃");
+    SY.tests.equal(migrated.companion.memory[0].verdict, "旧判词", "旧同伴记忆保留");
+
+    const broken = Object.assign({}, V1_SAVE, { companion: { memory: "x" } });
+    SY.tests.equal(SY.state.migrate(broken).companion.memory.length, 0,
+      "损坏的记忆退回空数组");
   });
 
   SY.tests.suite("状态读写：load 迁移旧存档", function () {

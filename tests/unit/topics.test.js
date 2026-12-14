@@ -8,6 +8,17 @@
   const SY = window.SY;
   const withMemoryStorage = SY.testHelpers.withMemoryStorage;
 
+  /* 换上周目状态，结束后恢复；配合内存存储，避免污染真实存档。 */
+  function withState(run) {
+    const previous = SY.state.current();
+    SY.state.replace(SY.state.create());
+    try {
+      run(SY.state.current());
+    } finally {
+      SY.state.replace(previous);
+    }
+  }
+
   SY.tests.suite("时辰：预算、消耗与拒绝", function () {
     withMemoryStorage(function () {
       const state = SY.state.create();
@@ -62,6 +73,34 @@
           gateId + " 话题正文应为 80–150 字：" + topic.id + "（" + topic.text.length + "）");
         SY.tests.assert(topic.quote && topic.quote.text && topic.quote.source,
           gateId + " 话题应留下有出处的摘句：" + topic.id);
+      });
+    });
+  });
+
+  SY.tests.suite("时辰：新周目标记上次未及的话题", function () {
+    withMemoryStorage(function () {
+      withState(function (state) {
+        const gate = SY.gateById("iliad");
+        SY.topics.visit(state, gate, gate.topics[0].id);
+        SY.topics.visit(state, gate, gate.topics[1].id);
+        SY.state.beginNewRun();
+        const next = SY.state.current();
+
+        SY.tests.equal(next.lastRunTopics.iliad.length, 2, "快照上次问过的话题");
+        const missed = SY.topics.missedLastRun(next, gate);
+        SY.tests.equal(missed.length, gate.topics.length - 2, "上次未及的话题数");
+        SY.tests.equal(missed.indexOf(gate.topics[0].id), -1, "问过的话题不算未及");
+
+        SY.router.go("gate", { gateId: "iliad" });
+        document.querySelector(".gate-intro .btn").click();
+        SY.tests.equal(document.querySelectorAll(".topic__missed").length,
+          gate.topics.length - 2, "界面只给上次未及的话题加标签");
+
+        next.lastRunTopics = {};
+        SY.router.go("gate", { gateId: "iliad" });
+        document.querySelector(".gate-intro .btn").click();
+        SY.tests.equal(document.querySelectorAll(".topic__missed").length, 0,
+          "没有快照时不加标签");
       });
     });
   });

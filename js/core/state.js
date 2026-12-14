@@ -54,6 +54,7 @@
       gates: {},
       thoughts: { unlocked: [], active: [] },
       companion: { bond: 0, memory: [] },
+      lastRunTopics: {},
       carry: null,
       settings: { sound: false },
     };
@@ -120,6 +121,22 @@
     return companion;
   }
 
+  /* 上次周目问过的话题：只接受“门 → 字符串数组”的形状，坏数据丢弃。 */
+  function mergeLastRunTopics(saved) {
+    const snapshot = {};
+    if (!isObject(saved)) {
+      return snapshot;
+    }
+    Object.keys(saved).forEach(function (gateId) {
+      if (Array.isArray(saved[gateId])) {
+        snapshot[gateId] = saved[gateId].filter(function (id) {
+          return typeof id === "string";
+        });
+      }
+    });
+    return snapshot;
+  }
+
   /* 旧存档没有设置：补上默认值；已有的声音偏好与未知设置原样保留。 */
   function mergeSettings(saved) {
     const settings = { sound: false };
@@ -151,6 +168,7 @@
     merged.gates = mergeGates(saved.gates);
     merged.thoughts = mergeThoughts(saved.thoughts);
     merged.companion = mergeCompanion(saved.companion);
+    merged.lastRunTopics = mergeLastRunTopics(saved.lastRunTopics);
     merged.settings = mergeSettings(saved.settings);
     return merged;
   }
@@ -230,6 +248,18 @@
     })[0] || null;
   }
 
+  /* 新周目开始前，把本周目每门问过的话题留下来，供“上次未及”提示。 */
+  function snapshotTopics(previous) {
+    const snapshot = {};
+    Object.keys(previous.gates || {}).forEach(function (gateId) {
+      const visited = previous.gates[gateId] && previous.gates[gateId].visitedTopics;
+      if (Array.isArray(visited) && visited.length) {
+        snapshot[gateId] = visited.slice();
+      }
+    });
+    return snapshot;
+  }
+
   /* 开始新一周目：保留结局收集与思想解锁，其余归零；
      可携带一张已解锁的思想卡，并将其内化（含其旗帜）。 */
   function beginNewRun(carryThoughtId) {
@@ -237,6 +267,7 @@
     /* 玩家可能从未打开卷轴屏，先把印记换来的解锁补记上。 */
     SY.thoughts.sync(previous);
     const next = create();
+    next.lastRunTopics = snapshotTopics(previous);
     next.endingsSeen = previous.endingsSeen.slice();
     next.verdictHistory = previous.verdictHistory.slice();
     next.thoughts.unlocked = previous.thoughts.unlocked.slice();
