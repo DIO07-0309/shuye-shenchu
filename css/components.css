@@ -852,6 +852,14 @@
   color: var(--ink-soft);
 }
 
+.ending__lamp {
+  margin-top: 0.7rem;
+  font-family: var(--kai);
+  font-size: 0.84rem;
+  letter-spacing: 0.1em;
+  color: var(--ink-faint);
+}
+
 .radar-wrap {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);

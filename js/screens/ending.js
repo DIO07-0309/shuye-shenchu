@@ -10,6 +10,13 @@
   const screens = (SY.screens = SY.screens || {});
   const SVG_NS = "http://www.w3.org/2000/svg";
 
+  /* 卷末灯色：同伴关系三档各一句，语气随档位冷热。 */
+  const LAMP_LINES = {
+    warm: "灯芯正亮。菲洛斯仍在你身侧，陪你读完最后一页。",
+    neutral: "灯火平稳。菲洛斯不远不近地坐着，像一页还没翻过去的光。",
+    cold: "灯影已退到墙角。菲洛斯退回灯影里，只留一盏安静的余火。",
+  };
+
   /* ---------- SVG 小工具 ---------- */
 
   function svgEl(tag, attrs) {
@@ -116,11 +123,13 @@
       wrap.appendChild(dom.bannerImage(illustration, "gate-banner ending-banner"));
     }
     wrap.appendChild(el("p", "ending__text", profile.text));
+    wrap.appendChild(el("p", "ending__lamp", lampLine(state)));
     wrap.appendChild(renderRadarSection(el, entries));
     wrap.appendChild(relics.collection(el, state));
     wrap.appendChild(relics.gallery(el, state, profile.key));
     wrap.appendChild(relics.achievements(el, state));
     wrap.appendChild(renderEpilogues(el));
+    wrap.appendChild(renderReplayHistory(el));
     wrap.appendChild(el("h3", "collection__title", notesHeading(profile.tone)));
     wrap.appendChild(el("pre", "notes-preview", notes));
     wrap.appendChild(renderActions(el, notes));
@@ -138,6 +147,12 @@
 
   function notesHeading(tone) {
     return "你的读书笔记 · 「" + (tone === "dusk" ? "暮色" : "清明") + "」（可导出）";
+  }
+
+  /* 卷末灯色：只依据传入状态里的同伴关系档位。 */
+  function lampLine(state) {
+    const bond = state && state.companion ? state.companion.bond : 0;
+    return LAMP_LINES[SY.bonds.tier(bond)];
   }
 
   /* 第二印记与最高印记相差不超过两分时，回到一页提示。
@@ -304,6 +319,49 @@
     return section;
   }
 
+  /* ---------- 重读记录 ---------- */
+
+  /* 重读判词按门分组：门序取自目录，组内保持历史顺序。
+     结局屏与读书笔记共用，避免两处视图走样。 */
+  function groupedHistory(state) {
+    const history = state.verdictHistory || [];
+    return SY.catalog.gates.map(function (gate) {
+      const entries = history.filter(function (item) {
+        return item.gateId === gate.id;
+      });
+      return { gate: gate, entries: entries };
+    }).filter(function (group) {
+      return group.entries.length > 0;
+    });
+  }
+
+  /* 结局屏上的「重读记录」：紧凑列出每门每次重演的日期与判词。 */
+  function renderReplayHistory(el) {
+    const section = el("div", "collection replay-history");
+    section.appendChild(el("h3", "collection__title", "重读记录"));
+    const groups = groupedHistory(SY.state.current());
+    if (!groups.length) {
+      section.appendChild(el("p", "muted", "尚无重读记录"));
+      return section;
+    }
+    const list = el("ul", "collection__list");
+    groups.forEach(function (group) {
+      list.appendChild(renderReplayGroup(el, group));
+    });
+    section.appendChild(list);
+    return section;
+  }
+
+  function renderReplayGroup(el, group) {
+    const item = el("li", "collection__item replay-history__gate");
+    item.appendChild(el("strong", "", "第 " + group.gate.order + " 门 · " + group.gate.book));
+    group.entries.forEach(function (entry) {
+      item.appendChild(el("small", "replay-history__entry",
+        formatNoteDate(entry.finishedAt) + " · " + (entry.title || "（无判词）")));
+    });
+    return item;
+  }
+
   /* ---------- 读书笔记 ---------- */
 
   function buildNotes(entries, profile) {
@@ -393,19 +451,14 @@
     const lines = [];
     lines.push("## 五、重读对照");
     lines.push("");
-    const history = state.verdictHistory || [];
-    if (!history.length) {
+    const groups = groupedHistory(state);
+    if (!groups.length) {
       lines.push("（尚无重读记录）");
       lines.push("");
       return lines;
     }
-    SY.catalog.gates.forEach(function (gate) {
-      const entries = history.filter(function (item) {
-        return item.gateId === gate.id;
-      });
-      if (entries.length) {
-        appendReplayGate(lines, gate, entries);
-      }
+    groups.forEach(function (group) {
+      appendReplayGate(lines, group.gate, group.entries);
     });
     return lines;
   }
@@ -478,6 +531,7 @@
     }
   }
 
+  SY.ending = { lampLine: lampLine };
   screens.ending = { render: render, secondInk: secondInk };
   SY.router.register("ending", screens.ending);
 })();
