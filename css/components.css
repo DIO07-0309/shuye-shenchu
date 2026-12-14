@@ -838,6 +838,14 @@
   color: var(--ink-soft);
 }
 
+.ending__dual-ink {
+  margin-top: 0.45rem;
+  font-family: var(--kai);
+  font-size: 0.86rem;
+  letter-spacing: 0.08em;
+  color: var(--vermilion-deep);
+}
+
 .ending__text {
   font-size: 0.98rem;
   line-height: 2.1;

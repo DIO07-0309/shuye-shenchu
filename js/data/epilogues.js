@@ -29,6 +29,16 @@
     },
     {
       character: "阿喀琉斯",
+      requires: { flags: ["lent-armor"] },
+      text: "你把神甲借了出去。帕特罗克洛斯死在赫克托耳枪下，阿喀琉斯从此再没有为自己作战；他后来问你：那副甲，到底护住了谁？",
+    },
+    {
+      character: "阿喀琉斯",
+      requires: { flags: ["finite-action"] },
+      text: "你在营帐里同他谈过限度。多年后他仍记得那句：不是不怕死，而是明知会死，仍肯为一个理由起身。",
+    },
+    {
+      character: "阿喀琉斯",
       text: "他仍在特洛伊城下，愤怒与悲伤轮流占据他。人们会记得：他不是不怕死，只是不肯死得无名。",
     },
 
@@ -102,6 +112,16 @@
     },
     {
       character: "修昔底德",
+      requires: { flags: ["justice-over-power"] },
+      text: "你在城墙上顶回了雅典使节。他把你这句话收进史稿，又在旁边写下雅典的结局：公理常常输，可输过之后，仍有人引用它。",
+    },
+    {
+      character: "修昔底德",
+      requires: { flags: ["milos-surrender"] },
+      text: "你劝米洛斯人投降以保存城邦。他在史稿里补了一行：选择活下来的人，往往没有资格讲述自己为什么活下来。",
+    },
+    {
+      character: "修昔底德",
       text: "他仍在写那场战争。他相信：不追问谁得利，就看不见历史的真相。",
     },
 
@@ -138,6 +158,16 @@
     },
     {
       character: "哈姆雷特",
+      requires: { flags: ["hamlet-proof"] },
+      text: "你用一场戏逼出了国王的失态。哈姆雷特却更清楚：证据能证明别人有罪，不能告诉他下一步该怎么做。",
+    },
+    {
+      character: "哈姆雷特",
+      requires: { flags: ["hamlet-justice"] },
+      text: "你要他当众审判叔父。宫廷没有给他这个舞台，他却在最后一幕把真相说了出来：正义来晚了，但总算不是悄悄来的。",
+    },
+    {
+      character: "哈姆雷特",
       text: "哈姆雷特还在舞台上。他问的问题没有答案，可每个看戏的人都要自己回答一次。",
     },
 
@@ -156,6 +186,16 @@
       character: "笛卡尔",
       requires: { flags: ["autonomy"] },
       text: "他不肯把根据交给权威，宁可自己承担错误。独立就是这样：自由与孤独是同一件事。",
+    },
+    {
+      character: "笛卡尔",
+      requires: { flags: ["published-manuscript"] },
+      text: "你替他把手稿付印。教会皱眉，学生偷读，他有一天发现：思想一旦公开，就连他的恐惧也成了别人的养料。",
+    },
+    {
+      character: "笛卡尔",
+      requires: { flags: ["will-exceeds"] },
+      text: "你把错误归给意志越界。他点头：人最大的自由，也是人最大的风险；从此他每下一个判断，都先问自己是否真的明白。",
     },
     {
       character: "笛卡尔",
@@ -190,6 +230,16 @@
     },
     {
       character: "卢梭",
+      requires: { flags: ["radical-law"] },
+      text: "你替他落笔，把荒地还给穷人。有人因此流血，也有人第一次拿到自己的地契；他不确定该谢你，还是怪你。",
+    },
+    {
+      character: "卢梭",
+      requires: { flags: ["public-reason"] },
+      text: "你要求公意接受公开的检验。他把这句话抄在扉页：谁替人民说话，谁就得让人民反驳。",
+    },
+    {
+      character: "卢梭",
       text: "卢梭把自由与共同体放在同一张纸上。后人争论了两百年，还没有把纸上的两句话拆开。",
     },
 
@@ -208,6 +258,16 @@
       character: "尼采",
       requires: { flags: ["eternal-return"] },
       text: "他请你接受永恒轮回：同一生再来一次，你还愿意吗？这是他的试金石，也是他的重负。",
+    },
+    {
+      character: "尼采",
+      requires: { flags: ["sent-press"] },
+      text: "你把书稿全部寄出。之后二十年无人读，再后来人人都在引用；他若知道，大概会说：我早说过，我为还没有出生的人写作。",
+    },
+    {
+      character: "尼采",
+      requires: { flags: ["both-morals"] },
+      text: "你承认两种道德都住在人身上。他没有嘲笑你，只在纸上画了一根绳索：人就是这样，悬在动物与超人之间，也悬在深渊之上。",
     },
     {
       character: "尼采",
@@ -244,6 +304,16 @@
       character: "席勒",
       requires: { flags: ["garden-discord"] },
       text: "花园并不和谐，席勒却坐了很久。他说：不和谐也是一种布置，只要你知道自己为什么这样放。后来这句话进了他的书简。",
+    },
+    {
+      character: "席勒",
+      requires: { flags: ["parallel-lanes"] },
+      text: "你说审美与政治应当并行。他点头：不把艺术当统治工具，也别指望它替政治斗争；这大概是他能接受的温和。",
+    },
+    {
+      character: "席勒",
+      requires: { flags: ["staged-risk"] },
+      text: "你让那部影射时政的戏上演。剧院也许会被禁，可那晚观众看见了自己；他在后台低声说：这就是我写戏的理由。",
     },
     {
       character: "席勒",
