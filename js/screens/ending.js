@@ -111,16 +111,14 @@
     const el = dom.el;
     const state = SY.state.current();
     const entries = SY.marks.entries(state);
-    const topId = entries[0].mark.id;
     const relics = SY.screens.relics;
-    const profile = relics.profiles[topId] || relics.profiles.reason;
-    SY.state.recordEnding(topId, state);
+    const profile = SY.endings.profile(state);
+    SY.state.recordEnding(profile.key, state);
     const notes = buildNotes(entries, profile);
 
     const wrap = el("div", "ending");
     wrap.appendChild(renderHead(el, profile, entries));
-    const illustration = SY.assets && SY.assets.screenImage
-      ? SY.assets.screenImage("ending") : null;
+    const illustration = endingIllustration(profile.tone);
     if (illustration) {
       wrap.appendChild(dom.bannerImage(illustration, "gate-banner ending-banner"));
     }
@@ -128,14 +126,27 @@
     wrap.appendChild(el("p", "ending__lamp", lampLine(state)));
     wrap.appendChild(renderRadarSection(el, entries));
     wrap.appendChild(relics.collection(el, state));
-    wrap.appendChild(relics.gallery(el, state, topId));
+    wrap.appendChild(relics.gallery(el, state, profile.key));
     wrap.appendChild(relics.achievements(el, state));
     wrap.appendChild(renderEpilogues(el));
     wrap.appendChild(renderReplayHistory(el));
-    wrap.appendChild(el("h3", "collection__title", "你的读书笔记（可导出）"));
+    wrap.appendChild(el("h3", "collection__title", notesHeading(profile.tone)));
     wrap.appendChild(el("pre", "notes-preview", notes));
     wrap.appendChild(renderActions(el, notes));
     dom.show(wrap);
+  }
+
+  /* 暮色优先用暮色插画；资产未配置时回到普通结局插画。 */
+  function endingIllustration(tone) {
+    if (!SY.assets || !SY.assets.screenImage) {
+      return null;
+    }
+    const dusk = tone === "dusk" ? SY.assets.screenImage("endingDusk") : null;
+    return dusk || SY.assets.screenImage("ending");
+  }
+
+  function notesHeading(tone) {
+    return "你的读书笔记 · 「" + (tone === "dusk" ? "暮色" : "清明") + "」（可导出）";
   }
 
   /* 卷末灯色：只依据传入状态里的同伴关系档位。 */
@@ -161,7 +172,7 @@
   function renderHead(el, profile, entries) {
     const head = el("div", "ending__head");
     head.appendChild(el("p", "ending__kicker", "FINIS · 合卷"));
-    head.appendChild(renderTitleRow(el, profile.title));
+    head.appendChild(renderTitleRow(el, profile.title, profile.tone));
     const second = secondInk(entries);
     if (second) {
       head.appendChild(el("p", "ending__dual-ink",
@@ -171,12 +182,16 @@
     return head;
   }
 
-  /* 结局标题与朱印并排；印章取标题里的关键字。 */
-  function renderTitleRow(el, title) {
+  /* 结局标题与朱印并排；印章取标题里的关键字。暮色改用墨色。 */
+  function renderTitleRow(el, title, tone) {
     const row = el("div", "ending__heading");
     row.appendChild(el("h2", "ending__title", title));
     if (SY.seals) {
-      row.appendChild(SY.seals.forTitle(title));
+      const seal = SY.seals.forTitle(title);
+      if (tone === "dusk") {
+        seal.classList.add("seal-badge--dusk");
+      }
+      row.appendChild(seal);
     }
     return row;
   }

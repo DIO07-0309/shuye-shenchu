@@ -30,10 +30,12 @@
       schiller: "assets/img/portrait-schiller.webp",
       philos: "assets/img/portrait-philos.webp",
     },
-    /* 整屏插画：重演对照屏与结局屏。缺失时整块不渲染。 */
+    /* 整屏插画：重演对照屏与结局屏。缺失时整块不渲染。
+       结局分两种语调：endingDusk 缺省时回退到 ending。 */
     screens: {
       replay: null,
       ending: "assets/img/ending-screen.webp",
+      endingDusk: null,
     },
   };
 
