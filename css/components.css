@@ -3339,3 +3339,66 @@
   font-size: 0.92rem;
   color: rgba(70, 40, 30, 0.85);
 }
+
+/* ---------- 朱印徽记 ---------- */
+
+.seal-badge {
+  display: inline-block;
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  vertical-align: middle;
+}
+
+.seal-badge--small {
+  width: 2.2rem;
+  height: 2.2rem;
+}
+
+.seal-badge__body {
+  fill: var(--vermilion);
+}
+
+.seal-badge__border {
+  fill: none;
+  stroke: rgba(255, 248, 236, 0.8);
+  stroke-width: 2;
+}
+
+.seal-badge__text {
+  fill: #fff8ec;
+  font-family: var(--kai);
+  font-size: 42px;
+}
+
+.seal-badge__text--pair {
+  font-size: 30px;
+}
+
+/* 判词与结局的标题行：文字在前，朱印在后。 */
+.verdict__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.55rem;
+  padding-right: 2.8rem;
+}
+
+.verdict__heading .verdict__title {
+  margin-top: 0;
+  padding-right: 0;
+}
+
+.ending__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  margin-top: 0.7rem;
+}
+
+.ending__heading .ending__title {
+  margin-top: 0;
+}

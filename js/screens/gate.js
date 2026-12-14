@@ -534,7 +534,7 @@
     const card = dom.el("div", "verdict");
     card.appendChild(dom.el("span", "verdict__stamp", "已过此门"));
     card.appendChild(dom.el("p", "verdict__kicker", "判词"));
-    card.appendChild(dom.el("h3", "verdict__title", verdict.title));
+    card.appendChild(renderVerdictHeading(verdict));
     card.appendChild(dom.el("p", "verdict__text", verdict.text));
     appendBondTone(card, state, gate);
     SY.fx.bell(523.25, 1.6);
@@ -560,6 +560,16 @@
 
     wrap.appendChild(card);
     dom.show(wrap);
+  }
+
+  /* 判词标题与朱印并排；印章只是装饰，标题文字仍是唯一的语义来源。 */
+  function renderVerdictHeading(verdict) {
+    const heading = dom.el("div", "verdict__heading");
+    heading.appendChild(dom.el("h3", "verdict__title", verdict.title));
+    if (SY.seals) {
+      heading.appendChild(SY.seals.forTitle(verdict.title));
+    }
+    return heading;
   }
 
   /* 关系语气只追加在判词之后，不替代基于印记与旗帜的判词。 */
