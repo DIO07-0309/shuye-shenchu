@@ -182,4 +182,46 @@
         SY.bonds.companionLine(state), "台词来自 companionLine");
     });
   });
+
+  SY.tests.suite("关系：过门写入同伴记忆", function () {
+    withState(function (state) {
+      const gate = SY.gateById("iliad");
+      const record = SY.state.gateRecord("iliad", state);
+      record.bond = 2;
+      record.round = gate.rounds.length;
+      SY.gates.complete(state, gate);
+
+      SY.tests.equal(state.companion.memory.length, 1, "完成一门记一条");
+      const entry = state.companion.memory[0];
+      SY.tests.equal(entry.gateId, "iliad", "记忆记录门编号");
+      SY.tests.equal(entry.verdict, SY.gates.verdict(state, gate).title, "记忆记录判词");
+      SY.tests.equal(entry.tier, "warm", "记忆记录关系档位");
+    });
+  });
+
+  SY.tests.suite("关系：同伴记忆最多五条且最新在末", function () {
+    withState(function (state) {
+      const gates = SY.catalog.gates.slice(0, 6);
+      gates.forEach(function (gate) {
+        SY.gates.complete(state, gate);
+      });
+      SY.tests.equal(state.companion.memory.length, 5, "最多保留五条");
+      SY.tests.equal(state.companion.memory[4].gateId, gates[5].id, "最新一条在末尾");
+      SY.tests.equal(state.companion.memory[0].gateId, gates[1].id, "最旧一条被挤掉");
+      SY.gates.complete(state, gates[0]);
+      SY.tests.equal(state.companion.memory.length, 5, "重进已完成的门不重复记录");
+    });
+  });
+
+  SY.tests.suite("关系：同伴用最近一条记忆多说一句", function () {
+    const state = SY.state.create();
+    state.companion.memory = [{ gateId: "iliad", verdict: "甲", tier: "neutral" }];
+    const lines = [];
+    for (let count = 0; count < 3; count += 1) {
+      state.gates = { probe: { choices: new Array(count).fill({}), visitedTopics: [] } };
+      lines.push(SY.bonds.companionLine(state));
+    }
+    SY.tests.assert(lines.indexOf("「你在《伊利亚特》留下的判词，我还记得。」") !== -1,
+      "记忆提供额外一句台词");
+  });
 })();

@@ -29,6 +29,36 @@
     renderGateIntro(gate, record.status === "done");
   }
 
+  /* 已完成的机制只读显示：摘要 + 当时得到的印记；空结果不出筹码。 */
+  function renderInteractionResult(interaction) {
+    const wrap = dom.el("div", "gate-intro__result");
+    wrap.appendChild(dom.el("p", "topics__note gate-intro__interaction",
+      "门内机制 · " + (interaction.summary || "机制已完成")));
+    const chips = markChips(interaction.result);
+    if (chips.length) {
+      const list = dom.el("ul", "verdict__marks gate-intro__marks");
+      chips.forEach(function (text) {
+        list.appendChild(dom.el("li", "mark-chip", text));
+      });
+      wrap.appendChild(list);
+    }
+    return wrap;
+  }
+
+  /* 机制结果里存的 marks 是 { 印记编号: 分值 }：逐枚换成可读筹码。 */
+  function markChips(result) {
+    const marks = (result && result.marks) || {};
+    return Object.keys(marks).map(function (markId) {
+      const mark = SY.markById(markId);
+      if (!mark || !marks[markId]) {
+        return null;
+      }
+      return mark.name + " +" + marks[markId];
+    }).filter(function (text) {
+      return Boolean(text);
+    });
+  }
+
   function goMap() {
     releaseSceneParallax();
     SY.router.go("map");
@@ -51,8 +81,7 @@
 
     /* 已完成的机制只读显示结果，重进时不再计分；没有摘要也要有落点。 */
     if (record.interaction) {
-      intro.appendChild(dom.el("p", "topics__note gate-intro__interaction",
-        "门内机制 · " + (record.interaction.summary || "机制已完成")));
+      intro.appendChild(renderInteractionResult(record.interaction));
     }
 
     if (done) {
@@ -199,13 +228,18 @@
   }
 
   function renderTopicList(state, gate) {
+    const missed = SY.topics.missedLastRun(state, gate);
     const list = dom.el("ul", "topics");
     SY.topics.available(state, gate).forEach(function (topic, index) {
       const item = dom.el("li");
       const node = dom.el("button", "topic");
       node.type = "button";
       node.appendChild(dom.el("span", "topic__index", toChineseIndex(index)));
-      node.appendChild(dom.el("span", "topic__label", topic.label));
+      const label = dom.el("span", "topic__label", topic.label);
+      if (missed.indexOf(topic.id) !== -1) {
+        label.appendChild(dom.el("span", "topic__missed", "上次未及"));
+      }
+      node.appendChild(label);
       node.addEventListener("click", function () {
         SY.fx.brush();
         SY.topics.visit(SY.state.current(), gate, topic.id);

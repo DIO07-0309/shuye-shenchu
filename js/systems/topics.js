@@ -51,10 +51,24 @@
     return topic;
   }
 
+  /* 上次周目问过的话题快照；没有快照时返回空数组（不标记）。 */
+  function missedLastRun(state, gate) {
+    const snapshot = state.lastRunTopics && state.lastRunTopics[gate.id];
+    if (!Array.isArray(snapshot)) {
+      return [];
+    }
+    return (gate.topics || []).filter(function (topic) {
+      return snapshot.indexOf(topic.id) === -1;
+    }).map(function (topic) {
+      return topic.id;
+    });
+  }
+
   SY.topics = {
     budget: budget,
     available: available,
     remaining: remaining,
+    missedLastRun: missedLastRun,
     visit: visit,
   };
 })();

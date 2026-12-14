@@ -186,4 +186,39 @@
       SY.tests.equal(state.endingsSeen.length, 1, "重复结局只记一次");
     });
   });
+
+  SY.tests.suite("门：重进已完成的机制显示摘要与印记", function () {
+    withState(function (state) {
+      const gate = SY.gateById("iliad");
+      SY.state.gateRecord("iliad", state).interaction = {
+        type: gate.interaction.type,
+        summary: "天平已定",
+        result: { marks: { tragedy: 2, power: 1 } },
+      };
+      SY.router.go("gate", { gateId: "iliad" });
+      const summary = document.querySelector(".gate-intro__interaction");
+      SY.tests.assert(summary && summary.textContent.indexOf("天平已定") !== -1,
+        "显示机制摘要");
+      const chips = document.querySelectorAll(".gate-intro__marks .mark-chip");
+      SY.tests.equal(chips.length, 2, "每个印记一枚筹码");
+      SY.tests.equal(chips[0].textContent, "悲剧·命运 +2", "筹码带印记名与分值");
+    });
+  });
+
+  SY.tests.suite("门：重进机制的空结果不显示筹码", function () {
+    withState(function (state) {
+      const gate = SY.gateById("iliad");
+      const record = SY.state.gateRecord("iliad", state);
+      record.interaction = { type: gate.interaction.type, summary: "空结果", result: {} };
+      SY.router.go("gate", { gateId: "iliad" });
+      SY.tests.assert(document.querySelector(".gate-intro__interaction"), "摘要仍然显示");
+      SY.tests.equal(document.querySelectorAll(".gate-intro__marks .mark-chip").length,
+        0, "空结果没有筹码");
+
+      record.interaction = { summary: "没有结果字段" };
+      SY.router.go("gate", { gateId: "iliad" });
+      SY.tests.equal(document.querySelectorAll(".gate-intro__marks .mark-chip").length,
+        0, "缺少结果字段也不抛错");
+    });
+  });
 })();

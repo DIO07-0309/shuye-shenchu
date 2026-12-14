@@ -164,4 +164,36 @@
       SY.tests.equal(SY.router.current().name, "map", "回到门录开始新周目");
     });
   });
+
+  SY.tests.suite("周目继承：结局屏可挑选携带的思想卡", function () {
+    withState(function (state) {
+      completeMainGates(state);
+      state.thoughts.unlocked = ["tragedy", "reason", "beauty"];
+      state.thoughts.active = ["reason"];
+      SY.router.go("ending");
+
+      const picker = document.querySelector(".carry-picker");
+      SY.tests.assert(picker, "合卷后出现携带选择");
+      const selected = picker.querySelector('.carry-option[aria-pressed="true"]');
+      SY.tests.equal(selected.dataset.thoughtId, "reason", "默认选中最先内化的卡");
+
+      picker.querySelector('[data-thought-id="beauty"]').click();
+      buttonByText("再读一卷").click();
+      SY.tests.equal(SY.state.current().carry, "beauty", "带上所选的卡");
+      SY.tests.equal(SY.state.current().thoughts.active[0], "beauty", "所选的卡立即内化");
+    });
+  });
+
+  SY.tests.suite("周目继承：也可以选择空手再读", function () {
+    withState(function (state) {
+      completeMainGates(state);
+      state.thoughts.unlocked = ["tragedy"];
+      state.thoughts.active = ["tragedy"];
+      SY.router.go("ending");
+
+      document.querySelector('.carry-option[data-thought-id=""]').click();
+      buttonByText("再读一卷").click();
+      SY.tests.equal(SY.state.current().carry, null, "不带任何思想卡");
+    });
+  });
 })();

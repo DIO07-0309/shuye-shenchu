@@ -91,11 +91,23 @@
     return gate.verdict || candidates[0] || { title: "此门已过", text: "" };
   }
 
+  /* 同伴只记正式结过的门：判词与当门关系档位，最新在末。 */
+  function rememberCompanion(state, gate, gateRecord) {
+    SY.bonds.remember(state, {
+      gateId: gate.id,
+      verdict: gateRecord.verdict,
+      tier: SY.bonds.tier(gateRecord.bond),
+    });
+  }
+
   function complete(state, gate) {
     const gateRecord = record(state, gate.id);
     const firstSettle = gateRecord.status !== "done";
     gateRecord.status = "done";
     gateRecord.verdict = verdict(state, gate).title;
+    if (firstSettle) {
+      rememberCompanion(state, gate, gateRecord);
+    }
     if (firstSettle && !(SY.replay && SY.replay.isActive())) {
       /* 首次正式过门：判词入史，成为此后对照的基线；
          沙盒内的结算不入史，由重演结束时统一记档。 */

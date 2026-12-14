@@ -329,6 +329,11 @@
   margin-top: 1.6rem;
 }
 
+/* 重进已完成的机制：摘要之下的印记筹码。 */
+.gate-intro__marks {
+  margin-top: 0.7rem;
+}
+
 .dialogue-round {
   margin-top: 1.8rem;
 }
@@ -524,6 +529,14 @@
   font-size: 0.98rem;
   line-height: 1.8;
   color: var(--ink);
+}
+
+/* 上次周目已经摆在这里、却没能问出口的话题。 */
+.topic__missed {
+  margin-left: 0.6em;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  color: var(--ink-faint);
 }
 
 .topics__note {
@@ -961,6 +974,55 @@
   gap: 0.7rem;
   justify-content: center;
   margin-top: 1.8rem;
+}
+
+/* 周目继承：携带哪张思想卡进下一卷。 */
+.carry-picker {
+  flex: 0 0 100%;
+  display: grid;
+  gap: 0.55rem;
+  justify-items: center;
+  margin-top: 0.4rem;
+  padding-top: 0.9rem;
+  border-top: 1px dashed rgba(91, 78, 61, 0.3);
+}
+
+.carry-picker__label {
+  font-family: var(--kai);
+  font-size: 0.82rem;
+  letter-spacing: 0.12em;
+  color: var(--ink-faint);
+}
+
+.carry-picker__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  justify-content: center;
+}
+
+.carry-option {
+  padding: 0.25rem 0.8rem;
+  border: 1px solid rgba(91, 78, 61, 0.35);
+  border-radius: 999px;
+  background: transparent;
+  font-family: var(--kai);
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: border-color 180ms var(--ease-out), color 180ms var(--ease-out),
+              background 180ms var(--ease-out);
+}
+
+.carry-option:hover,
+.carry-option:focus-visible {
+  border-color: var(--vermilion);
+}
+
+.carry-option.is-selected {
+  border-color: var(--vermilion);
+  background: rgba(156, 58, 38, 0.08);
+  color: var(--vermilion-deep);
 }
 
 /* ---------- 思想卷轴 ---------- */
