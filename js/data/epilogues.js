@@ -39,6 +39,11 @@
     },
     {
       character: "阿喀琉斯",
+      requires: { flags: ["thought:tragedy"] },
+      text: "你在营帐里与他说起有死者的清明。他不再问「为何是我」，只问「这一生够不够真」；火光照着他，像照着一个终于肯承认限度的人。",
+    },
+    {
+      character: "阿喀琉斯",
       text: "他仍在特洛伊城下，愤怒与悲伤轮流占据他。人们会记得：他不是不怕死，只是不肯死得无名。",
     },
 
@@ -60,6 +65,11 @@
     },
     {
       character: "赫克托耳",
+      requires: { bond: "cold" },
+      text: "城墙上风很冷。赫克托耳没有回头，你也没有叫他；后来他把孩子举过头顶，又轻轻放下，像放下一个不必说出口的请求。",
+    },
+    {
+      character: "赫克托耳",
       text: "赫克托耳的名字写在城墙的石缝里。他不是最强者，却是那个总把别人挡在身后的人。",
     },
 
@@ -78,6 +88,11 @@
       character: "普里阿摩斯",
       requires: { flags: ["political-exchange"] },
       text: "你把吻手礼换算成筹码，老人沉默地接受了。政治救不回儿子，但有时能换来几天停战。",
+    },
+    {
+      character: "普里阿摩斯",
+      requires: { bond: "warm" },
+      text: "老王的帐里多了一盏灯。他说：有人肯听一个父亲讲完，比停战更难得。",
     },
     {
       character: "普里阿摩斯",
@@ -119,6 +134,11 @@
       character: "修昔底德",
       requires: { flags: ["milos-surrender"] },
       text: "你劝米洛斯人投降以保存城邦。他在史稿里补了一行：选择活下来的人，往往没有资格讲述自己为什么活下来。",
+    },
+    {
+      character: "修昔底德",
+      requires: { flags: ["thought:power"] },
+      text: "你已经不再假装中立。他在史稿里记下你的名字，又在旁边写：看穿强权的人，也要交代自己站在哪里。",
     },
     {
       character: "修昔底德",
@@ -168,6 +188,16 @@
     },
     {
       character: "哈姆雷特",
+      requires: { flags: ["thought:reason"] },
+      text: "你要求他先想清楚再动手。他想了很久，最后说：清楚明白的，只有「我还在想」这件事。",
+    },
+    {
+      character: "哈姆雷特",
+      requires: { bond: "cold" },
+      text: "戏散之后，他没有叫住你，你也没有回头。舞台上那盏灯还亮着，照着一个人独自收场。",
+    },
+    {
+      character: "哈姆雷特",
       text: "哈姆雷特还在舞台上。他问的问题没有答案，可每个看戏的人都要自己回答一次。",
     },
 
@@ -196,6 +226,11 @@
       character: "笛卡尔",
       requires: { flags: ["will-exceeds"] },
       text: "你把错误归给意志越界。他点头：人最大的自由，也是人最大的风险；从此他每下一个判断，都先问自己是否真的明白。",
+    },
+    {
+      character: "笛卡尔",
+      requires: { flags: ["thought:reason"] },
+      text: "火炉旁，他把「清楚明白」又写了一遍。你带来的思想卡放在桌上，他没有读，只说：你已经会自己怀疑了。",
     },
     {
       character: "笛卡尔",
@@ -240,6 +275,11 @@
     },
     {
       character: "卢梭",
+      requires: { flags: ["thought:contract"] },
+      text: "他看见你胸前的「公意之民」，苦笑了一下：相信公意的人，最后总要回答一个问题：谁替你数票？",
+    },
+    {
+      character: "卢梭",
       text: "卢梭把自由与共同体放在同一张纸上。后人争论了两百年，还没有把纸上的两句话拆开。",
     },
 
@@ -268,6 +308,16 @@
       character: "尼采",
       requires: { flags: ["both-morals"] },
       text: "你承认两种道德都住在人身上。他没有嘲笑你，只在纸上画了一根绳索：人就是这样，悬在动物与超人之间，也悬在深渊之上。",
+    },
+    {
+      character: "尼采",
+      requires: { flags: ["thought:critique"] },
+      text: "你带着锤子来，他没有生气。他说：肯敲自己价值的人，才配谈创造；又补了一句，敲碎容易，重建很难。",
+    },
+    {
+      character: "尼采",
+      requires: { bond: "cold" },
+      text: "你走时没有道别。他望着灯影说：孤独的人有两种，一种在等人，一种在等自己；后者更难。",
     },
     {
       character: "尼采",
@@ -314,6 +364,11 @@
       character: "席勒",
       requires: { flags: ["staged-risk"] },
       text: "你让那部影射时政的戏上演。剧院也许会被禁，可那晚观众看见了自己；他在后台低声说：这就是我写戏的理由。",
+    },
+    {
+      character: "席勒",
+      requires: { flags: ["thought:beauty"] },
+      text: "花园里，他看见你手中的「游戏冲动」，便不再讲道理，只指着一株开得正好的花：你看，它不证明什么，也照样完整。",
     },
     {
       character: "席勒",
