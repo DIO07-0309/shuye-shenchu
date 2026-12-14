@@ -112,6 +112,11 @@
 
     const wrap = el("div", "ending");
     wrap.appendChild(renderHead(el, profile, entries));
+    const illustration = SY.assets && SY.assets.screenImage
+      ? SY.assets.screenImage("ending") : null;
+    if (illustration) {
+      wrap.appendChild(dom.bannerImage(illustration, "gate-banner ending-banner"));
+    }
     wrap.appendChild(el("p", "ending__text", profile.text));
     wrap.appendChild(renderRadarSection(el, entries));
     wrap.appendChild(relics.collection(el, state));

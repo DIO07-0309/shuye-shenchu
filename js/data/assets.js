@@ -30,6 +30,11 @@
       schiller: "assets/img/portrait-schiller.webp",
       philos: "assets/img/portrait-philos.webp",
     },
+    /* 整屏插画：重演对照屏与结局屏。缺失时整块不渲染。 */
+    screens: {
+      replay: null,
+      ending: "assets/img/ending-screen.webp",
+    },
   };
 
   assets.gateImage = function (gateId) {
@@ -59,6 +64,11 @@
   assets.portraitForSpeaker = function (name) {
     const id = SPEAKER_PORTRAITS[name];
     return id ? assets.portrait(id) : null;
+  };
+
+  assets.screenImage = function (name) {
+    const value = assets.screens[name];
+    return typeof value === "string" && value.trim() ? value : null;
   };
 
   SY.assets = assets;

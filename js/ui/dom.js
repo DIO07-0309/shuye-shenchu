@@ -33,6 +33,19 @@
     return wrap;
   }
 
+  /* 插图横幅：图片加载失败时整块移除，不留破图。 */
+  function bannerImage(src, className) {
+    const figure = el("figure", className || "gate-banner");
+    const img = el("img", "gate-banner__image");
+    img.src = src;
+    img.alt = "";
+    img.addEventListener("error", function () {
+      figure.remove();
+    }, { once: true });
+    figure.appendChild(img);
+    return figure;
+  }
+
   /* 挂载点缺失属于页面结构错误：明确抛出，而不是静默丢屏。 */
   function show(node) {
     const app = document.getElementById("app");
@@ -50,6 +63,7 @@
     el: el,
     button: button,
     paragraphs: paragraphs,
+    bannerImage: bannerImage,
     show: show,
   };
 })();

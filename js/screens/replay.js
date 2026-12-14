@@ -20,6 +20,11 @@
       return item.gateId === gate.id;
     });
     const wrap = dom.el("div", "replay-compare-screen");
+    const illustration = SY.assets && SY.assets.screenImage
+      ? SY.assets.screenImage("replay") : null;
+    if (illustration) {
+      wrap.appendChild(dom.bannerImage(illustration, "gate-banner replay-banner"));
+    }
     wrap.appendChild(renderHead(gate, history.length));
     if (history.length) {
       wrap.appendChild(renderColumns(gate, history, params.compare));
